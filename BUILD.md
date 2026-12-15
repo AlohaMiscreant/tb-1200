@@ -30,3 +30,9 @@ g++ -fsanitize=address,undefined -g -std=gnu++11 -pthread -I vst/build -I src te
 - **State:** Lucky Dip's `LD1` text, plus `px <pad> <pitch> <decay> <choke>` lines and `wild=`. A USER kit is the same text without the folder and library lines.
 - **The looks:** `vst/layout.base.conf` is the only layout to edit; `shared/looks/make_looks.py` turns it into the three looks and adds the MANUAL tab from `vst/manual.txt` (its page names must match the options of `manual_page`) and the LOOK panel on the SETUP tab.
 - **Exported kits:** `ld_xpm.h`. A pad with pitch, decay or gain changed is written by `render_pad()` (`src/engine.cpp`) as a 16-bit stereo WAV; choke is `<MuteGroup>`; in link mode pitch is `<TuneCoarse>`.
+
+## Akai SDK 1.2 notes
+
+- **The patch** (`shared/mpc-vst-plugins-label-fit.patch`) now also makes the screens easier to use: control names are 22 px (Akai's smallest readable size), a switch has an invisible tap plate over its whole box (pill and name), a list tile has one over its caption so the caption does not take the tap, and an `enum_h` / `enum_v` heading sits above its first row whatever `sh=` is. Keep every button 48 px or more each way in `vst/layout.base.conf` (`sh=`, `h=`, `th=`).
+- **Akai's checker:** `shared/akai/akai_pack.py` fails unless Akai's `validate.py` (SDK 1.2) reports no errors and no warnings other than the ones it gets wrong for these skins (128-frame round knob strips with `numFrames` 127, as in the MPC's own strips; small display-only meters).
+- **Sounds mode tile and Track Edit icon:** `vst/browser_images/soundsmode.png` (270 x 110) and `trackedit.png` (64 x 64, round, white arrow). `shared/looks/build_looks.py` copies them into `Plugin Skins/browser_images/`. Made with Akai's `tools/make_tile.py` (`--background` a motif in the plugin's colour, `--font` Jost Bold from `vst/skin/looks/fonts/`).

@@ -2,7 +2,7 @@
  "name": "PotentialKits",
  "vendor": "PotentialBreaks",
  "uid": "PbKt",
- "version": 1300,
+ "version": 1400,
  "so": "potentialkits.so",
  "params": "params.json",
  "layout": "layout.conf",
