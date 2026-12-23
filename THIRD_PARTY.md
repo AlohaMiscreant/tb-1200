@@ -1,6 +1,6 @@
-# Third-party code in PotentialKits
+# Third-party code in TB 1200
 
-PotentialKits is a fork of **Lucky Dip** by sd88me ([sd88me/mpc-vst-luckydip](https://github.com/sd88me/mpc-vst-luckydip), MIT). Its full history is kept in this repo.
+TB 1200 is a fork of **PotentialKits** by PotentialBreaks ([PotentialBreakfast/mpc-vst-potentialkits](https://github.com/PotentialBreakfast/mpc-vst-potentialkits), MIT), itself a fork of **Lucky Dip** by sd88me ([sd88me/mpc-vst-luckydip](https://github.com/sd88me/mpc-vst-luckydip), MIT). That history is in this repo.
 
 | Part | Where | Licence |
 |---|---|---|
@@ -8,7 +8,7 @@ PotentialKits is a fork of **Lucky Dip** by sd88me ([sd88me/mpc-vst-luckydip](ht
 | The VST2 wrapper and skin tools (not in this repo: fetched at build time) | [open-mpc/mpc-vst-plugins](https://github.com/open-mpc/mpc-vst-plugins) | MIT |
 | Fonts | `vst/skin/looks/fonts/` | SIL Open Font License 1.1 (the `OFL-*.txt` files beside them) |
 
-PotentialKits isn't affiliated with or endorsed by Akai Professional or inMusic.
+TB 1200 isn't affiliated with or endorsed by Akai Professional, inMusic, or E-mu Systems.
 
 ## dr_mp3 (David Reid) – public domain (Unlicense) or MIT-0
 

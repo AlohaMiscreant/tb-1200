@@ -1,11 +1,12 @@
 {
- "name": "PotentialKits",
- "vendor": "PotentialBreaks",
- "uid": "PbKt",
- "version": 1400,
- "so": "potentialkits.so",
+ "name": "TB 1200",
+ "vendor": "AlohaMiscreant",
+ "uid": "TB12",
+ "version": 1000,
+ "so": "tb1200.so",
  "params": "params.json",
  "layout": "layout.conf",
+ "presets": "presets.json",
  "defines": {
   "PARAM_TEXT_MAX": 64,
   "MODULE_SUBDIR": "\".\""

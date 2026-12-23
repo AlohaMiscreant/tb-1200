@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 748 480">
+  <rect width="748" height="480" fill="#64686f"/>
+  <rect x="1.5" y="1.5" width="745" height="477" fill="none" stroke="#3e6f96" stroke-width="2"/>
+  <line x1="0" y1="7" x2="748" y2="7" stroke="#4a96c8" stroke-width="4"/>
+  <g stroke="#d4d3d6" stroke-width="1.35" stroke-linecap="butt">
+    <line x1="48" y1="139.8" x2="716" y2="139.8"/>
+    <line x1="48" y1="163.4" x2="716" y2="163.4"/>
+    <line x1="48" y1="186.9" x2="716" y2="186.9"/>
+    <line x1="48" y1="210.5" x2="716" y2="210.5"/>
+    <line x1="48" y1="234.0" x2="716" y2="234.0"/>
+    <line x1="48" y1="257.6" x2="716" y2="257.6"/>
+    <line x1="48" y1="281.1" x2="716" y2="281.1"/>
+    <line x1="48" y1="304.7" x2="716" y2="304.7"/>
+    <line x1="48" y1="328.2" x2="716" y2="328.2"/>
+  </g>
+</svg>

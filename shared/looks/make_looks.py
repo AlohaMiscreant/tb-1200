@@ -58,13 +58,15 @@ def palette(look, a, lit):
                    m_bg="171411", m_off="2a2420", m_on="f2a33a", m_hi="ffd08a", m_cool="c98a35", m_mid="f2a33a",
                    w_bar="c98a35", w_cue="e0612f", w_selbg="2a2420", w_sel="f2a33a", glow=False)
     elif look == "print":
-        t = dict(bg="d9d3c7", panel="d9d3c7", line="1b1a18", ink="1b1a18", ink_dim="3d3a34", ink_faint="8a8374",
-                 accent=a, accent_hi="1b1a18", knob_face="1b1a18", knob_ring="1b1a18", knob_dot="efe8d8",
-                 seg_active="1b1a18", seg_inactive="e7e1d5", seg_active_tx="efe8d8", btn_text="1b1a18",
-                 btn_bg="e7e1d5", btn_on="aaa290", tile_on="3a3f3c", lcd="111514", box="dfd9cd")
-        own = dict(title="1b1a18", dim="3d3a34", disp="efe8d8", key="e7e1d5", plate="d9d3c7", cool="3d3a34", primary=a,
-                   m_bg="111514", m_off="262b29", m_on=lit, m_hi=mix(lit, "ffffff", 0.4), m_cool="a9b5af", m_mid="efe8d8",
-                   w_bar="8f9a95", w_cue=lit, w_selbg="2a302e", w_sel="efe8d8", glow=False)
+        # TB-1200 face: cool gray metal, cream keys, a blue rule, a short cyan vacuum-fluorescent display.
+        # The shape of a late-80s desktop drum machine. Not an E-mu product.
+        t = dict(bg="5e636b", panel="4a4f57", line="3e6f96", ink="f4f1ea", ink_dim="c8c5bc", ink_faint="8e949c",
+                 accent="3e6f96", accent_hi="f4f1ea", knob_face="1c1e22", knob_ring="1c1e22", knob_dot="f4f1ea",
+                 seg_active="1c1e22", seg_inactive="6a6f76", seg_active_tx="7ef0d0", btn_text="1c1e22",
+                 btn_bg="f3efe4", btn_on="d23b3b", tile_on="3a3f46", lcd="081412", box="081412")
+        own = dict(title="f4f1ea", dim="d4d1c8", disp="7ef0d0", key="f3efe4", plate="5e636b", cool="8eafc8", primary="d23b3b",
+                   m_bg="081412", m_off="12302c", m_on="7ef0d0", m_hi="d8fff4", m_cool="8eafc8", m_mid="f4f1ea",
+                   w_bar="6d8a55", w_cue="d23b3b", w_selbg="1c2218", w_sel="e7ef9a", glow=False)
     elif look == "rack":
         t = dict(bg="121826", panel="121826", line="4a5674", ink="ece5d3", ink_dim="aeb7cc", ink_faint="6a7694",
                  accent=a, accent_hi="ece5d3", knob_face="1e2740", knob_ring="26304a", knob_dot=a,
@@ -136,11 +138,14 @@ def background(look, own, a):
         return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 628"><rect width="1280" height="628" '
                 'fill="#%s"/><rect y="614" width="1280" height="14" fill="#a79f8d"/>%s</svg>' % (own["plate"], screws))
     if look == "print":
-        marks = "".join(
-            '<path d="M%d %d h%d M%d %d v%d" stroke="#1b1a18" stroke-width="1.5" fill="none"/>' % (x, y, dx, x, y, dy)
-            for x, y, dx, dy in ((4, 4, 7, 7), (1276, 4, -7, 7), (4, 624, 7, -7), (1276, 624, -7, -7)))
-        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 628"><rect width="1280" height="628" '
-                'fill="#%s"/>%s</svg>' % (own["plate"], marks))
+        # Silver nameplate, the model on the left. Our mark, not a manufacturer's logo.
+        return (
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 628">'
+            '<rect width="1280" height="628" fill="#5e636b"/>'
+            '<rect width="1280" height="36" fill="#e4e2dc"/>'
+            '<line x1="0" y1="36" x2="1280" y2="36" stroke="#3e6f96" stroke-width="2"/>'
+            '<text x="28" y="26" font-family="sans-serif" font-size="23" font-weight="700" fill="#14161a" letter-spacing="1.1">TB 1200 TURBO</text>'
+            '</svg>')
     if look == "rack":
         screws = "".join('<circle cx="%d" cy="%d" r="3.2" fill="none" stroke="#6a7694" stroke-width="1.2"/>' % (x, y)
                          for x, y in ((7, 7), (1273, 7), (7, 621), (1273, 621)))
@@ -307,8 +312,7 @@ def make(vst):
                 continue
             if s.startswith("[tab "):
                 if tab == "SETUP" and not placed:
-                    out += look_block(own)
-                    placed = True
+                    placed = True   # one face; the LOOK panel would cover the 12-bit filter
                 tab = s[5:-1].strip()
                 out += [s, "art file=%s" % bgfile]
                 continue
@@ -343,10 +347,9 @@ def make(vst):
                     s += " strip=skin/looks/_knob_hifi_hero.png"
             out.append(s)
         if tab == "SETUP" and not placed:
-            out += look_block(own)
             placed = True
         manual = os.path.join(vst, "manual.txt")
-        if os.path.exists(manual):
+        if os.path.exists(manual) and cfg.get("manual", True):
             out += manual_tab(look, own, bgfile, manual_pages(manual))
         if not placed:
             out += settings_tab(look, own, bgfile)

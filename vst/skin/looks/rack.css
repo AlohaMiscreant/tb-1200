@@ -55,6 +55,7 @@ text { font-family: var(--font); font-weight: 600; }
 .seg-bg { stroke: var(--r-cream); stroke-width: 1.5; }
 .seg-sheen { display: none; }
 .seg-tx { font-family: var(--font); font-weight: 700; font-size: var(--seg-size); letter-spacing: 0.04em; }
+.seg.look-image .seg-tx { fill: #f4f1ea; font-size: 16px; }
 
 /* text boxes: a recessed LCD */
 .box-label { font-family: var(--mono); font-weight: 400; letter-spacing: 0.08em; fill: #aeb7cc; }

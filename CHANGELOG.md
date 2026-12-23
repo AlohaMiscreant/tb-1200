@@ -1,5 +1,15 @@
 # Changelog
 
+## TB 1200 1.0.0
+
+TB 1200 TURBO is its own plugin, built on this fork. It is not a new version of PotentialKits. The notes below are that earlier plugin.
+
+- Two pages: TB 1200 and SETUP.
+- 12-bit, 22.4 kHz. 33 uses a 4-pole ladder. 45 and 78 skip it and fold the highs in.
+- A drum folder (hits up to 2 MB) and a separate breaks folder (1 MB to 4 MB).
+- ALL BREAKS and RUN STOP.
+- Export names files by type: KICK 1, or BREAK 01 for a breaks kit.
+
 ## 1.4.0 (2026-12)
 - Bigger buttons, easier to tap: every button, preset and switch on the screen is now at least 48 pixels each way (the size Akai recommends), and a switch now flips wherever you touch its box, its name included.
 - Control names under knobs and switches are bigger (22 px) and easier to read from arm's length.

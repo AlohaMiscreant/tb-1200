@@ -1,4 +1,4 @@
-# Building PotentialKits
+# Building TB 1200
 
 You don't need to build it to use it: download the zip from [Releases](../../releases). This is for people who want to change it.
 
@@ -6,9 +6,9 @@ It's built with the [Open MPC kit](https://github.com/open-mpc/mpc-vst-plugins),
 
 ```
 git clone https://github.com/open-mpc/mpc-vst-plugins
-git clone https://github.com/PotentialBreakfast/mpc-vst-potentialkits
-cd mpc-vst-plugins && git checkout <KIT_REF from release.yml> && git apply ../mpc-vst-potentialkits/shared/mpc-vst-plugins-label-fit.patch && cd ..
-K=$PWD/mpc-vst-plugins; P=$PWD/mpc-vst-potentialkits; cd $P
+git clone https://github.com/OWNER/tb-1200
+cd mpc-vst-plugins && git checkout <KIT_REF from release.yml> && git apply ../tb-1200/shared/mpc-vst-plugins-label-fit.patch && cd ..
+K=$PWD/mpc-vst-plugins; P=$PWD/tb-1200; cd $P
 
 # 1. the three looks' skins and params.h
 mkdir -p vst/build

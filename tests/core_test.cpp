@@ -33,13 +33,28 @@ int main() {
     /* the examples from sample_classifier.mjs's own doc comments */
     v = {"Percussion", "Closed Hat"};  CHECK(cl.classify(v, "") == C_CLOSED_HAT, "deepest folder wins: closed hat");
     v = {"One Shots"};                 CHECK(cl.classify(v, "punchy_kick_01.wav") == C_KICK, "filename fallback: kick");
+    CHECK(cl.classify_filename("KD_04.wav") == C_KICK && cl.classify({"KD"}, "hit.wav") == C_KICK, "kd is a kick");
     v = {"Kicks"};                     CHECK(cl.classify(v, "snare_layer.wav") == C_KICK, "folder beats filename");
-    v = {"Textures"};                  CHECK(cl.classify(v, "") == C_PAD, "textures -> pad");
+    v = {"Textures"};                  CHECK(cl.classify(v, "") == C_MELODIC, "textures -> melodic");
+    CHECK(cl.classify_filename("chord_01.wav") == C_MELODIC && cl.classify_filename("lead.wav") == C_MELODIC
+          && cl.classify({"Synth"}, "x.wav") == C_MELODIC, "synth, stab, chord, lead and pad are melodic");
+    CHECK(cl.classify_filename("glitch_04.wav") == C_OTHER && cl.classify({"Vox"}, "ah.wav") == C_OTHER
+          && cl.classify({"FX"}, "hit.wav") == C_OTHER, "glitch, vox and fx are not their own types");
+    CHECK(cl.classify({"Breaks"}, "amen.wav") == C_OTHER, "a folder named Breaks is not a break by itself");
     v = {"Misc"};                      CHECK(cl.classify(v, "xyzzy.wav") == C_OTHER, "unmatched -> other");
     v = {"Hi-Hats"};                   CHECK(cl.classify(v, "Hihat Closed 01.wav") == C_CLOSED_HAT, "hat folder promoted by filename");
     v = {"Bass"};                      CHECK(cl.classify(v, "") == C_BASS && cl.classify_filename("bassline.wav") == C_OTHER, "bassline is not bass (token-exact)");
+    {
+        std::vector<int> all = pool_cats(0, 1u << C_OTHER);
+        CHECK((int)all.size() == NCAT, "OTHER type draws from the whole library (%d)", (int)all.size());
+        std::vector<int> kick = pool_cats(0, 1u << C_KICK);
+        CHECK(kick.size() == 1 && kick[0] == C_KICK, "a kick type stays a kick");
+    }
     CHECK(cl.classify_filename("DeepKick_01.wav") == C_KICK, "camelCase split");
     CHECK(cl.classify_filename("open hat 909.wav") == C_OPEN_HAT, "longest window: open hat beats hat");
+    CHECK(cl.classify_filename("808.wav") == C_BASS && cl.classify_filename("deep_sub_02.wav") == C_BASS, "808 and sub are bass");
+    CHECK(cl.classify_filename("808_kick_01.wav") == C_KICK && cl.classify_filename("808_snare.wav") == C_SNARE, "a named 808 drum stays that drum");
+    CHECK(cl.classify({"808"}, "note.wav") == C_BASS, "an 808 folder is bass");
     CHECK(cl.lookup("shaker") == C_HAT, "shaker is hat (first writer wins)");
     CHECK(looks_like_loop("PercLp 11.wav") && looks_like_loop("Perc Lp 02.wav") && looks_like_loop("perc_LP_03.wav") && !looks_like_loop("Help me.wav") && !looks_like_loop("Clip.wav") && looks_like_loop_dir("Clips & Loops") && !looks_like_loop_dir("Kicks"), "Lp is a loop word, Help/Clip are not; loop folders");
     CHECK(looks_like_loop("Drum Loop 90.wav") && looks_like_loop("x [120].wav") && looks_like_loop("a 128 bpm.wav") && !looks_like_loop("Kick 01.wav"), "loop heuristic");
@@ -73,9 +88,12 @@ int main() {
     for (int i = 0; i < NPADS; i++) if (pads[i].has) uniq.insert(pads[i].sample.path);
     int filled = 0; std::string empty;
     for (int i = 0; i < NPADS; i++) { filled += pads[i].has; if (!pads[i].has) empty += " " + std::to_string(i + 1); }
-    /* this library has no open hat/hat/perc/tom/conga/ride/cymbal/crash: pads 7-11 have nothing to draw from */
-    CHECK(r.unresolved == 4 && filled == 12, "%d pads filled, empty:%s (want 8-11 empty)", filled, empty.c_str());
-    CHECK(r.relaxed > 0, "duplicates relaxed once a pool ran dry (relaxed %d)", r.relaxed);
+    /* this library has no open hat, ride, percussion, crash or bass: those pads fall back to a close sound */
+    CHECK(r.unresolved == 0 && filled == 16, "%d pads filled, empty:%s (missing types fall back)", filled, empty.c_str());
+    CHECK(pads[5].has && (pads[5].sample.cat == C_HAT || pads[5].sample.cat == C_CLOSED_HAT || pads[5].sample.cat == C_OPEN_HAT),
+          "open-hat pad falls back to a hat (cat %d)", pads[5].has ? pads[5].sample.cat : -1);
+    CHECK(pads[14].has && (pads[14].sample.cat == C_KICK || pads[14].sample.cat == C_BASS),
+          "bass pad falls back to a kick (cat %d)", pads[14].has ? pads[14].sample.cat : -1);
     Pad again[NPADS];
     assign_kit(again, lib, 1234);
     bool same = true;
@@ -104,7 +122,7 @@ int main() {
     /* XPM export */
     pads[0].locked = false;
     ExportResult xr = export_xpm(root + "/out", "Test Kit", pads);
-    CHECK(xr.ok && xr.pads == 12 && xr.gathered > 0, "export ok: %d pads, %d gathered", xr.pads, xr.gathered);
+    CHECK(xr.ok && xr.pads == 16 && xr.gathered > 0, "export ok: %d pads, %d gathered", xr.pads, xr.gathered);
     std::vector<uint8_t> xb; read_file(xr.path, xb);
     std::string x(xb.begin(), xb.end());
     CHECK(x.find("<ProgramName>Test Kit</ProgramName>") != std::string::npos, "program name");
@@ -114,7 +132,13 @@ int main() {
     CHECK(x.find("&quot;Type&quot;: {\r\n") == std::string::npos && x.find("&quot;Type&quot;: {\n            &quot;value0&quot;: 2") != std::string::npos, "program Type untouched by pad colours");
     CHECK(x.find("&quot;value0&quot;: 8323072") != std::string::npos, "pad 1 (kick) coloured 7f0000");
     std::vector<uint8_t> man; CHECK(read_file(root + "/out/Test Kit/MANIFEST.txt", man), "MANIFEST.txt written");
-    CHECK(mpc_sample_name("/a/b/Deep Kick (01) & more!.wav") == "Deep Kick (01) _ more" , "sample name '%s'", mpc_sample_name("/a/b/Deep Kick (01) & more!.wav").c_str());
+    CHECK(x.find("<SampleName>KICK 1</SampleName>") != std::string::npos && x.find("<SampleName>SNARE 1</SampleName>") != std::string::npos, "copied kit names samples by type");
+    CHECK(read_file(root + "/out/Test Kit/KICK 1.wav", xb), "generic wav written");
+    CHECK(generic_sample_name(C_BREAKS, 1) == "BREAK 01" && generic_sample_name(C_BREAKS, 12) == "BREAK 12", "break files are BREAK 01, BREAK 02");
+    ExportResult xl = export_xpm(root + "/out2", "Linked", pads, true);
+    std::vector<uint8_t> xlb; read_file(xl.path, xlb);
+    std::string linked(xlb.begin(), xlb.end());
+    CHECK(xl.ok && linked.find("<SampleName>k1</SampleName>") != std::string::npos && linked.find("<SampleName>KICK 1</SampleName>") == std::string::npos, "a linked kit keeps the original names");
 
     printf(fails ? "FAILED (%d)\n" : "PASSED\n", fails);
     std::string cmd = "rm -rf " + root; if (system(cmd.c_str())) {}

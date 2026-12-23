@@ -56,6 +56,7 @@ text { font-family: var(--font); font-weight: 600; }
 .button[style*="--fill:#2a2b2f"] .button-bg, .button[style*="--fill:#3a3b42"] .button-bg { fill: url(#hf-dark); }
 .button-sheen { fill: url(#key-gloss); opacity: 0.55; }
 .button-tx { font-family: var(--font); font-weight: 700; font-size: var(--button-size); letter-spacing: 0.02em; fill: #241d12; }
+.button.look-image .button-tx { fill: #f4f1ea; }
 
 /* option segments: a row of keys */
 .seg-bg { stroke: #0e0f12; stroke-width: 1.2; filter: url(#hf-keylow); }
@@ -65,6 +66,7 @@ text { font-family: var(--font); font-weight: 600; }
 .seg-sheen { fill: url(#key-gloss); opacity: 0.35; }
 /* option names are set in a condensed face so long ones fit their keys */
 .seg-tx { font-family: "Plex Cond", var(--font); font-weight: 700; font-size: var(--seg-size); letter-spacing: 0.04em; }
+.seg.look-image .seg-tx { fill: #f4f1ea; font-size: 16px; }
 
 /* text boxes: green glass display windows, set into the panel */
 .box-label { font-family: var(--font); font-weight: 700; letter-spacing: 0.1em; fill: var(--h-dim); }

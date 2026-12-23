@@ -1,5 +1,5 @@
 {
- "name": "PotentialKits",
+ "name": "TB 1200",
  "params": [
   {
    "key": "status",
@@ -158,20 +158,6 @@
    "display": "string"
   },
   {
-   "key": "sel_cat_tom",
-   "name": "Tom",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_conga",
-   "name": "Conga",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
    "key": "sel_cat_percussion",
    "name": "Percussion",
    "min": 0,
@@ -193,34 +179,6 @@
    "display": "string"
   },
   {
-   "key": "sel_cat_cymbal",
-   "name": "Cymbal",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_fx",
-   "name": "Fx",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_glitch",
-   "name": "Glitch",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_vox",
-   "name": "Vox",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
    "key": "sel_cat_bass",
    "name": "Bass",
    "min": 0,
@@ -228,36 +186,15 @@
    "display": "string"
   },
   {
-   "key": "sel_cat_synth",
-   "name": "Synth",
+   "key": "sel_cat_melodic",
+   "name": "Melodic",
    "min": 0,
    "max": 1,
    "display": "string"
   },
   {
-   "key": "sel_cat_stab",
-   "name": "Stab",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_chord",
-   "name": "Chord",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_lead",
-   "name": "Lead",
-   "min": 0,
-   "max": 1,
-   "display": "string"
-  },
-  {
-   "key": "sel_cat_pad",
-   "name": "Pad",
+   "key": "sel_cat_breaks",
+   "name": "Breaks",
    "min": 0,
    "max": 1,
    "display": "string"
@@ -271,14 +208,14 @@
   },
   {
    "key": "sel_lock",
-   "name": "Lock",
+   "name": "Pad Lock",
    "min": 0,
    "max": 1,
    "display": "string"
   },
   {
    "key": "sel_reroll",
-   "name": "Reroll",
+   "name": "Pad Roll",
    "min": 0,
    "max": 1,
    "momentary": true
@@ -1145,8 +1082,8 @@
    "key": "export_mode",
    "name": "Export Samples",
    "options": [
-    "Copy samples",
-    "Link to originals"
+    "SAMPLES TO KIT",
+    "LINK TO SAMPLES"
    ],
    "default": 0
   },
@@ -1170,7 +1107,7 @@
     "10 MB",
     "20 MB"
    ],
-   "default": 0
+   "default": 1
   },
   {
    "key": "follow",
@@ -1183,7 +1120,7 @@
   },
   {
    "key": "sel_pitch",
-   "name": "Pitch",
+   "name": "Tune",
    "min": -12,
    "max": 12,
    "default": 0,
@@ -1192,7 +1129,7 @@
   },
   {
    "key": "sel_decay",
-   "name": "Decay",
+   "name": "End",
    "min": 0,
    "max": 100,
    "default": 100,
@@ -1485,6 +1422,120 @@
    "min": 0,
    "max": 1,
    "momentary": true
+  },
+  {
+   "key": "sp_colour",
+   "name": "12-bit 22.4 kHz",
+   "options": [
+    "OFF",
+    "ON"
+   ],
+   "default": 1
+  },
+  {
+   "key": "sp_speed",
+   "name": "Sample Speed",
+   "options": [
+    "33RPM",
+    "45RPM to 33RPM",
+    "78RPM to 33RPM"
+   ],
+   "default": 0
+  },
+  {
+   "key": "src2_loc_name",
+   "name": "Also Folder",
+   "min": 0,
+   "max": 0,
+   "display": "string"
+  },
+  {
+   "key": "src2_loc_prev",
+   "name": "Also Folder Prev",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "src2_loc_next",
+   "name": "Also Folder Next",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "src2_sub_name",
+   "name": "Also Inside",
+   "min": 0,
+   "max": 0,
+   "display": "string"
+  },
+  {
+   "key": "src2_sub_prev",
+   "name": "Also Inside Prev",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "src2_sub_next",
+   "name": "Also Inside Next",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "src2_sub_prev10",
+   "name": "Also Inside Prev 10",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "src2_sub_next10",
+   "name": "Also Inside Next 10",
+   "min": 0,
+   "max": 1,
+   "momentary": true
+  },
+  {
+   "key": "kit_pitch",
+   "name": "Pitch",
+   "min": -12,
+   "max": 12,
+   "default": 0,
+   "unit": "st",
+   "display": "int"
+  },
+  {
+   "key": "sel_attack",
+   "name": "Attack",
+   "min": 0,
+   "max": 100,
+   "default": 0,
+   "unit": "%",
+   "display": "int"
+  },
+  {
+   "key": "banner",
+   "name": "Readout",
+   "min": 0,
+   "max": 0,
+   "display": "string"
+  },
+  {
+   "key": "all_breaks",
+   "name": "All Breaks",
+   "min": 0,
+   "max": 1,
+   "display": "string"
+  },
+  {
+   "key": "run_stop",
+   "name": "Run Stop",
+   "min": 0,
+   "max": 1,
+   "display": "string"
   }
  ]
 }

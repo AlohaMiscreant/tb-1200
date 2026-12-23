@@ -1,7 +1,5 @@
-/* PotentialKits: the plugin engine (wrapper/engine.h). A 16-pad random drum-kit builder that plays its kit.
- * A fork of sd88me's Lucky Dip (MIT): the library scan, classifier, random assignment, loudness matching and MPC program
- * export are Lucky Dip's. PotentialKits adds KIT STYLES, ROLL (MILD / MEDIUM / WILD), per-pad PITCH, DECAY and CHOKE (in
- * playback and in the exported kit), USER kit slots, the pad tiles, and the PotentialSuite looks and MANUAL page.
+/* TB 1200: the plugin engine. A 16-pad kit from one drum folder and an optional breaks folder.
+ * A fork of PotentialKits, itself a fork of Lucky Dip (MIT). Playback and export are 12-bit.
  *
  * Threads and what they may touch:
  *   audio (render, usually midi)  only the lock-free pad buffers, pending triggers and the voices.
@@ -34,6 +32,7 @@ extern "C" {
 #include "ld_audio.h"
 #include "ld_core.h"
 #include "ld_xpm.h"
+#include "sp1200.h"
 #include <math.h>
 #include "../shared/looks/potential_theme.h"   /* the LOOK switch (parameter "theme") */
 #include "../shared/potential_manual.h"        /* the MANUAL tab's page */
@@ -53,82 +52,68 @@ long long now_ms() { return std::chrono::duration_cast<std::chrono::milliseconds
 struct StylePad { uint32_t pool; int pitch, decay, choke; };
 #define B(c) (1u << (c))
 const char *const STYLE_NAME[NSTYLES] = {"CLASSIC", "BOOM BAP", "LO-FI", "TRAP", "HOUSE", "DUSTY JAZZ", "PERCUSSION", "ELECTRO", "WEIRD"};
-const StylePad STYLES[NSTYLES][NPADS] = {
-    {   /* CLASSIC: Lucky Dip's own layout (pool 0 = the pad's default), hats choke */
-        {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 1}, {0, 0, 100, 1}, {0, 0, 100, 0},
-        {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}, {0, 0, 100, 0}},
-    {   /* BOOM BAP */
-        {B(C_KICK), 0, 100, 0}, {B(C_SNARE), 0, 100, 0}, {B(C_RIM) | B(C_SNARE), 0, 100, 0}, {B(C_CLAP) | B(C_SNARE), 0, 100, 0},
-        {B(C_CLOSED_HAT) | B(C_HAT), 0, 100, 1}, {B(C_OPEN_HAT) | B(C_HAT), 0, 70, 1}, {B(C_PERC) | B(C_CONGA), 0, 100, 0}, {B(C_TOM), 0, 100, 0},
-        {B(C_KICK), -2, 100, 0}, {B(C_SNARE), -2, 100, 0}, {B(C_RIDE) | B(C_CYMBAL), 0, 100, 0}, {B(C_CRASH) | B(C_CYMBAL), 0, 80, 0},
-        {B(C_STAB) | B(C_CHORD), 0, 100, 0}, {B(C_VOX), 0, 100, 0}, {B(C_BASS), 0, 100, 0}, {B(C_FX), 0, 100, 0}},
-    {   /* LO-FI: everything a little lower and shorter */
-        {B(C_KICK), -3, 85, 0}, {B(C_SNARE), -3, 75, 0}, {B(C_RIM), -2, 70, 0}, {B(C_CLAP) | B(C_SNARE), -3, 75, 0},
-        {B(C_CLOSED_HAT) | B(C_HAT), -2, 55, 1}, {B(C_OPEN_HAT) | B(C_HAT), -2, 60, 1}, {B(C_PERC), -3, 70, 0}, {B(C_CONGA) | B(C_TOM), -3, 80, 0},
-        {B(C_KICK), -5, 80, 0}, {B(C_SNARE), -5, 70, 0}, {B(C_CYMBAL) | B(C_RIDE), -4, 70, 0}, {B(C_GLITCH), -2, 80, 0},
-        {B(C_CHORD) | B(C_PAD), -3, 100, 0}, {B(C_VOX), -3, 100, 0}, {B(C_FX) | B(C_OTHER), -2, 100, 0}, {B(C_BASS), -3, 90, 0}},
-    {   /* TRAP: an 808 (bass) beside the kick, three hats that choke each other */
-        {B(C_KICK), 0, 100, 0}, {B(C_BASS), 0, 100, 2}, {B(C_SNARE), 0, 100, 0}, {B(C_CLAP), 0, 100, 0},
-        {B(C_CLOSED_HAT), 0, 60, 1}, {B(C_CLOSED_HAT), 2, 50, 1}, {B(C_OPEN_HAT), 0, 80, 1}, {B(C_HAT), 0, 70, 0},
-        {B(C_PERC), 0, 100, 0}, {B(C_RIM), 0, 100, 0}, {B(C_BASS), -5, 100, 2}, {B(C_CRASH), 0, 100, 0},
-        {B(C_VOX), 0, 100, 0}, {B(C_FX), 0, 100, 0}, {B(C_SYNTH) | B(C_LEAD), 0, 100, 0}, {B(C_GLITCH), 0, 100, 0}},
-    {   /* HOUSE */
-        {B(C_KICK), 0, 100, 0}, {B(C_CLAP), 0, 100, 0}, {B(C_SNARE), 0, 100, 0}, {B(C_RIM), 0, 100, 0},
-        {B(C_CLOSED_HAT), 0, 100, 1}, {B(C_OPEN_HAT), 0, 100, 1}, {B(C_RIDE), 0, 100, 0}, {B(C_PERC), 0, 100, 0},
-        {B(C_CONGA), 0, 100, 0}, {B(C_TOM), 0, 100, 0}, {B(C_CRASH) | B(C_CYMBAL), 0, 100, 0}, {B(C_CLAP), 1, 100, 0},
-        {B(C_STAB), 0, 100, 0}, {B(C_CHORD), 0, 100, 0}, {B(C_BASS), 0, 100, 0}, {B(C_VOX), 0, 100, 0}},
-    {   /* DUSTY JAZZ: brushes and rides, low toms, a chord and a bass note */
-        {B(C_KICK), 0, 100, 0}, {B(C_SNARE), 0, 100, 0}, {B(C_RIM), 0, 100, 0}, {B(C_SNARE), -1, 90, 0},
-        {B(C_CLOSED_HAT) | B(C_HAT), 0, 100, 1}, {B(C_OPEN_HAT), 0, 100, 1}, {B(C_RIDE), 0, 100, 0}, {B(C_CYMBAL), 0, 100, 0},
-        {B(C_TOM), 0, 100, 0}, {B(C_TOM), -3, 100, 0}, {B(C_CRASH), 0, 100, 0}, {B(C_PERC), 0, 100, 0},
-        {B(C_CHORD), 0, 100, 0}, {B(C_BASS), 0, 100, 0}, {B(C_VOX), 0, 100, 0}, {B(C_PAD), 0, 100, 0}},
-    {   /* PERCUSSION: congas, toms and hits tuned across the pads */
-        {B(C_CONGA), 0, 100, 0}, {B(C_CONGA), 2, 100, 0}, {B(C_PERC), 0, 100, 0}, {B(C_PERC), 3, 100, 0},
-        {B(C_TOM), 0, 100, 0}, {B(C_TOM), -3, 100, 0}, {B(C_RIM), 0, 100, 0}, {B(C_CLAP), 0, 100, 0},
-        {B(C_PERC) | B(C_CONGA) | B(C_TOM), 5, 90, 0}, {B(C_PERC), -5, 100, 0}, {B(C_HAT), 0, 100, 0}, {B(C_CYMBAL), 0, 100, 0},
-        {B(C_KICK), 0, 100, 0}, {B(C_SNARE), 0, 100, 0}, {B(C_VOX), 0, 100, 0}, {B(C_FX), 0, 100, 0}},
-    {   /* ELECTRO: drums below, synth parts above */
-        {B(C_KICK), 0, 100, 0}, {B(C_SNARE) | B(C_CLAP), 0, 100, 0}, {B(C_CLAP), 0, 100, 0}, {B(C_GLITCH), 0, 100, 0},
-        {B(C_CLOSED_HAT), 0, 100, 1}, {B(C_OPEN_HAT), 0, 100, 1}, {B(C_PERC), 0, 100, 0}, {B(C_TOM), 0, 100, 0},
-        {B(C_SYNTH), 0, 100, 0}, {B(C_STAB), 0, 100, 0}, {B(C_BASS), 0, 100, 0}, {B(C_LEAD), 0, 100, 0},
-        {B(C_FX), 0, 100, 0}, {B(C_GLITCH), 0, 100, 0}, {B(C_VOX), 0, 100, 0}, {B(C_PAD), 0, 100, 0}},
-    {   /* WEIRD: odd mixes, pitched far */
-        {B(C_KICK) | B(C_GLITCH), -5, 100, 0}, {B(C_SNARE) | B(C_FX), 3, 80, 0}, {B(C_VOX), 7, 100, 0}, {B(C_GLITCH), 0, 60, 0},
-        {B(C_HAT) | B(C_GLITCH), 5, 50, 1}, {B(C_CYMBAL), -7, 40, 1}, {B(C_PERC) | B(C_FX), 5, 100, 0}, {B(C_TOM) | B(C_BASS), -12, 100, 0},
-        {B(C_SYNTH) | B(C_LEAD), 12, 70, 0}, {B(C_VOX) | B(C_OTHER), -5, 100, 0}, {B(C_FX), -12, 100, 0}, {B(C_CHORD) | B(C_PAD), -7, 100, 0},
-        {B(C_OTHER), 0, 100, 0}, {B(C_GLITCH) | B(C_FX), 7, 100, 0}, {B(C_STAB) | B(C_PERC), -3, 100, 0}, {B(C_CLAP) | B(C_VOX), 2, 100, 0}},
-};
+const StylePad STYLES[NSTYLES][NPADS] = {};
 #undef B
 
 /* the keys the engine changes by itself, told to the host by mpc_engine_changed() so the screen follows */
 const char *const DIRTY_KEY[] = {"sel_pad", "sel_gain", "sel_pitch", "sel_decay", "sel_choke", "user_save", "wild",
                                  "pad1_gain", "pad2_gain", "pad3_gain", "pad4_gain", "pad5_gain", "pad6_gain", "pad7_gain", "pad8_gain",
-                                 "pad9_gain", "pad10_gain", "pad11_gain", "pad12_gain", "pad13_gain", "pad14_gain", "pad15_gain", "pad16_gain"};
-enum { D_SEL = 0x1f, D_SAVE = 1 << 5, D_WILD = 1 << 6, D_GAINS = 0xffffu << 7 };
+                                 "pad9_gain", "pad10_gain", "pad11_gain", "pad12_gain", "pad13_gain", "pad14_gain", "pad15_gain", "pad16_gain",
+                                 "all_breaks", "run_stop"};
+enum { D_SEL = 0x1f, D_SAVE = 1 << 5, D_WILD = 1 << 6, D_GAINS = 0xffffu << 7, D_BREAKS = 1u << 23, D_RUN = 1u << 24 };
 
-/* a pad's decay as a per-sample multiplier: 100 = none, 0..99 = 5 ms .. about 2 s to -40 dB */
-float decay_k(int decay) {
-    if (decay >= 100) return 1.0f;
-    double tau = 0.005 * pow(400.0, std::max(0, decay) / 100.0) / 4.6;   /* the time to -40 dB, as an e-fold time */
-    return (float)exp(-1.0 / (tau * 44100.0));
+float shaped_gain(float g) {
+    if (g < 0) g = 0;
+    if (g > 2) g = 2;
+    return g <= 1.f ? g * g : 1.f + (g - 1.f);
 }
-/* a pad as you hear it (pitch, decay, gain): 44.1 kHz 16-bit stereo, for the exported kit */
-void render_pad(const Pcm &in, const Pad &p, std::vector<int16_t> &out) {
-    double rate = pow(2.0, p.pitch / 12.0), pos = 0;
-    float env = 1, k = decay_k(p.decay);
+const int END_FADE_N = 360;
+uint32_t start_at(uint32_t total, int start) {
+    if (total < 2 || start <= 0) return 0;
+    if (start > 100) start = 100;
+    uint32_t a = (uint32_t)((double)(total - 1) * start / 100.0);
+    return a + 2 < total ? a : total - 2;
+}
+uint32_t end_at(uint32_t total, int decay) {
+    if (total < 2) return total;
+    if (decay >= 100) return total;
+    if (decay < 0) decay = 0;
+    uint32_t n = (uint32_t)((double)total * decay / 100.0);
+    if (n < 2) n = 2;
+    return n > total ? total : n;
+}
+float end_env(uint32_t pos, uint32_t end) {
+    if (end <= pos) return 0;
+    uint32_t left = end - pos;
+    if (left >= (uint32_t)END_FADE_N) return 1;
+    float t = (float)left / (float)END_FADE_N;
+    return 0.5f - 0.5f * cosf(3.14159265f * t);
+}
+int16_t clamp16(float v) { return (int16_t)(v > 32767.f ? 32767 : v < -32768.f ? -32768 : v); }
+/* Drop-sample pitch, an end trim, then 12-bit colour. 44.1 kHz 16-bit stereo. */
+void render_pad(const Pcm &in, const Pad &p, std::vector<int16_t> &out, int kit_pitch, int speed) {
+    int semi = p.pitch + kit_pitch;
+    if (semi > 24) semi = 24;
+    if (semi < -24) semi = -24;
+    double rate = pow(2.0, semi / 12.0);
+    if (rate < 0.25) rate = 0.25;
     uint32_t total = in.frames();
     out.clear();
     if (total < 2) return;
-    out.reserve((size_t)(total / rate + 2) * 2);
-    while (pos < total - 1 && env > 1e-4f) {
+    uint32_t a = start_at(total, p.start), b = end_at(total, p.decay);
+    if (b < a + 2) b = a + 2;
+    if (b > total) b = total;
+    float g = shaped_gain(p.gain);
+    Sp1200 sp; sp.set_speed(speed);
+    out.reserve((size_t)((b - a) / rate + 2) * 2);
+    for (double pos = a; pos < b; pos += rate) {
         uint32_t i0 = (uint32_t)pos;
-        float f = (float)(pos - i0);
-        for (int c = 0; c < 2; c++) {
-            float a = in.lr[i0 * 2 + c], b = in.lr[(i0 + 1) * 2 + c];
-            float v = (a + (b - a) * f) * env * p.gain;
-            out.push_back((int16_t)(v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : v));
-        }
-        pos += rate; env *= k;
+        if (i0 >= total) break;
+        float e = end_env(i0, b) * g;
+        float l = in.lr[i0 * 2] * e, r = in.lr[i0 * 2 + 1] * e;
+        sp.process(l, r);
+        out.push_back(clamp16(l));
+        out.push_back(clamp16(r));
     }
 }
 
@@ -148,6 +133,7 @@ Shared &shared() { static Shared &s = *new Shared; return s; }   /* never destro
 struct Config {
     ScanOpts scan;
     std::string export_dir;
+    bool export_picked = false;
 };
 
 std::string trim(const std::string &s) {
@@ -157,6 +143,20 @@ std::string trim(const std::string &s) {
     return s.substr(a, e - a);
 }
 bool is_dir(const std::string &p) { struct stat s; return stat(p.c_str(), &s) == 0 && S_ISDIR(s.st_mode); }
+std::string auto_export_dir(const std::string &data_dir) {
+    std::string force = "/media/az01-internal-sd/Expansions/Kits & Patterns";
+    std::string live3 = "/nvme/MPC Documents";
+    std::string drive = data_dir;
+    for (int up = 0; up < 3; up++) { size_t sl = drive.find_last_of('/'); drive = sl == std::string::npos || sl == 0 ? std::string() : drive.substr(0, sl); }
+    return is_dir(force) ? force : is_dir(live3) ? live3 + "/TB-1200" : !drive.empty() ? drive + "/TB-1200/Kits" : data_dir + "/kits";
+}
+bool auto_export_path(const std::string &p, const std::string &data_dir) {
+    if (p.empty()) return true;
+    if (p == "/media/az01-internal-sd/Expansions/Kits & Patterns") return true;
+    if (p == "/nvme/MPC Documents" || p == "/nvme/MPC Documents/TB-1200") return true;
+    if (p == data_dir + "/kits") return true;
+    return p == auto_export_dir(data_dir);
+}
 
 /* The user's drives on any MPC OS standalone unit, from /proc/mounts: every writable disk filesystem (cards, USB sticks, the
  * internal drive) mounted under /media, /mnt, /run/media, /nvme or /sdcard, minus the system's own mounts. Force / Gen1: /media/<card>
@@ -204,51 +204,41 @@ std::vector<std::string> user_drives() {
     return out;
 }
 
-/* <data_dir>/potentialkits.conf: root=<dir> (repeatable), export_dir=<dir>, skip_loops=0|1, max_mb=<n>,
- * classify_filenames=0|1. Without any root=, the usual card layout is searched (/media/<card>/Expansions etc.). */
+/* <data_dir>/tb1200.conf: one root, an optional breaks folder, and a save folder the user picked. */
 Config load_config(const std::string &data_dir) {
     Config c;
     c.scan.skip_loops = true;
-    FILE *f = fopen((data_dir + "/potentialkits.conf").c_str(), "r");
+    c.scan.max_bytes = 2 * 1024 * 1024;
+    bool picked = false;
+    FILE *f = fopen((data_dir + "/tb1200.conf").c_str(), "r");
     if (f) {
         char line[1024];
         while (fgets(line, sizeof line, f)) {
-            std::string s = trim(line);
-            if (s.empty() || s[0] == '#') continue;
-            size_t eq = s.find('=');
+            std::string line_s = trim(line);
+            if (line_s.empty() || line_s[0] == '#') continue;
+            size_t eq = line_s.find('=');
             if (eq == std::string::npos) continue;
-            std::string k = trim(s.substr(0, eq)), v = trim(s.substr(eq + 1));
-            if (k == "root" && !v.empty()) c.scan.roots.push_back(v);
-            else if (k == "export_dir") c.export_dir = v;
-            else if (k == "skip_loops") c.scan.skip_loops = atoi(v.c_str()) != 0;
-            else if (k == "max_mb") c.scan.max_bytes = (int64_t)atof(v.c_str()) * 1024 * 1024;
-            else if (k == "classify_filenames") c.scan.classify_filenames = atoi(v.c_str()) != 0;
+            std::string k = trim(line_s.substr(0, eq)), v = trim(line_s.substr(eq + 1));
+            if (k == "root" && !v.empty() && c.scan.roots.empty()) c.scan.roots.push_back(v);
+            else if (k == "breaks") c.scan.breaks = v;
+            else if (k == "export_dir" && !v.empty()) { c.export_dir = v; picked = true; }
         }
         fclose(f);
     }
-    if (c.scan.roots.empty()) {
-        std::vector<std::string> drives = user_drives();
-        const char *const subs[] = {"Expansions", "Samples"};
-        for (size_t i = 0; i < drives.size(); i++)
-            for (size_t k = 0; k < 2; k++)
-                if (is_dir(drives[i] + "/" + subs[k])) c.scan.roots.push_back(drives[i] + "/" + subs[k]);
-    }
-    if (c.export_dir.empty()) {
-        std::string force = "/media/az01-internal-sd/Expansions/Kits & Patterns";   /* where a Force browses kits */
-        std::string live3 = "/nvme/MPC Documents";                                   /* the Live III's own documents folder */
-        /* else beside the plugin's own folder, at the top of its drive: <drive>/PotentialKits/Kits (data_dir is
-         * <drive>/VST2 Plugins/<plugin folder>/data), so an update of the plugin never touches saved kits */
-        std::string drive = data_dir;
-        for (int up = 0; up < 3; up++) { size_t sl = drive.find_last_of('/'); drive = sl == std::string::npos || sl == 0 ? std::string() : drive.substr(0, sl); }
-        c.export_dir = is_dir(force) ? force : is_dir(live3) ? live3 + "/PotentialKits" : !drive.empty() ? drive + "/PotentialKits/Kits" : data_dir + "/kits";
-    }
+    c.scan.skip_loops = true;
+    c.scan.max_bytes = 2 * 1024 * 1024;
+    if (c.export_dir.empty() || auto_export_path(c.export_dir, data_dir)) {
+        c.export_picked = false;
+        if (c.export_dir.empty()) c.export_dir = auto_export_dir(data_dir);
+    } else c.export_picked = picked;
     return c;
 }
 
 std::string roots_signature(const ScanOpts &o) {
     std::string s;
     for (size_t i = 0; i < o.roots.size(); i++) s += o.roots[i] + "|";
-    s += o.skip_loops ? "L2" : "L0";   /* L2: the loop filter also catches "Lp" names and loop folders; bumping it rescans old caches */
+    s += "b" + o.breaks + "|w1-4|";
+    s += o.skip_loops ? "L2" : "L0";
     s += "m" + std::to_string((long long)o.max_bytes) + (o.classify_filenames ? "c1" : "c0");
     return s;
 }
@@ -354,12 +344,12 @@ struct FolderSel {
 };
 
 struct Job { enum Type { LOAD, EXPORT } type; int pad; std::string path; Pad pads[NPADS]; std::string dir, name; bool link = false;
-             const Pcm *pcm[NPADS] = {0}; };   /* EXPORT: the decoded pads, to write the changed ones as heard */
+             int kit_pitch = 0, speed = 0; const Pcm *pcm[NPADS] = {0}; };
 
 struct Retired { Pcm *p; std::chrono::steady_clock::time_point at; };
 
 struct Inst {
-    std::string data_dir;            /* <plugin folder>/data: the sample index, favourites, potentialkits.conf */
+    std::string data_dir;            /* <plugin folder>/data: the sample index, favourites, tb1200.conf */
     std::string plugin_dir;          /* the plugin's folder (the looks' skins) */
     pt_theme_t theme;                /* which look MPC loads next time: not part of the saved state */
     pm_manual_t manual;              /* the MANUAL tab's page */
@@ -367,7 +357,7 @@ struct Inst {
     int reported_sel = -1;           /* the selection last told to the host (audio thread only) */
     std::atomic<int> wild{1};        /* ROLL: 0 MILD, 1 MEDIUM, 2 WILD */
     long long quiet_until = 0, tile_ms[NPADS], user_ms[NUSER];
-    std::string user_dir;            /* <drive>/PotentialSuite Presets/PotentialKits: the USER kits */
+    std::string user_dir;            /* <drive>/TB-1200 Presets: the USER kits */
     std::atomic<bool> user_armed{false};
     std::atomic<int> user_lit{-1};
     std::atomic<bool> user_has[NUSER];
@@ -375,9 +365,16 @@ struct Inst {
     std::string sig, cache_path;
     std::vector<std::string> def_roots;                 /* the conf / card-layout defaults (source "Default") */
     std::string def_export;
-    FolderSel src, exp;                                 /* the two folder choices on the SETTINGS page */
-    bool link_samples = false;                          /* export: symlink the samples instead of copying them */
-    int size_idx = 0;                                   /* index into SIZE_MB */
+    FolderSel src, src2, exp;                           /* drum library, breaks, save location */
+    bool link_samples = false;
+    int size_idx = 1;                                   /* 2 MB, locked */
+    std::atomic<int> folder_set{0};
+    std::atomic<int> kit_pitch{0};
+    std::atomic<int> sp_speed{0};
+    std::atomic<bool> sp_on{true};
+    std::atomic<bool> all_breaks{false};     /* NEW KIT draws the BREAKS folder and chokes every pad together */
+    std::atomic<bool> run_stop{false};       /* held: voices are cut and new notes are dropped */
+    bool breaks_kit = false;                 /* the kit on the pads right now came from ALL BREAKS */
 
     std::mutex mu;                   /* pads[], status, export_name, sel, dup */
     Pad pads[NPADS];
@@ -394,7 +391,7 @@ struct Inst {
 
     std::atomic<Pcm *> buf[NPADS];
     std::atomic<int> pending[NPADS]; /* note-on velocity waiting for the audio thread */
-    struct Voice { const Pcm *p; double pos, rate; float amp, env, k, cut; } voice[NPADS];   /* cut < 1: choked, fading out */
+    struct Voice { const Pcm *p; double pos, rate, end; float amp, fade, cut; Sp1200 colour; } voice[NPADS];
 
     std::mutex jmu, gmu;             /* job queue; graveyard */
     std::condition_variable jcv;
@@ -408,13 +405,12 @@ struct Inst {
         memset(&theme, 0, sizeof theme); memset(&manual, 0, sizeof manual);
         for (int i = 0; i < NPADS; i++) {
             pool_bits[i] = 0; rms[i] = 0; buf[i] = 0; pending[i] = 0; tile_ms[i] = 0;
-            voice[i].p = 0; voice[i].pos = 0; voice[i].rate = 1; voice[i].amp = 0; voice[i].env = 1; voice[i].k = 1; voice[i].cut = 1;
+            voice[i].p = 0; voice[i].pos = 0; voice[i].rate = 1; voice[i].end = 0; voice[i].amp = 0; voice[i].fade = 1; voice[i].cut = 1;
         }
         for (int i = 0; i < NUSER; i++) { user_has[i] = false; user_ms[i] = 0; }
-        pads[5].choke = pads[6].choke = 1;   /* the closed and open hat pads choke each other */
     }
 
-    void set_status(const std::string &s) { std::lock_guard<std::mutex> l(mu); status = s.substr(0, 23); }
+    void set_status(const std::string &s) { std::lock_guard<std::mutex> l(mu); status = s.substr(0, 63); }
     uint32_t new_seed() {
         uint64_t t = (uint64_t)std::chrono::steady_clock::now().time_since_epoch().count();
         uint32_t s = (uint32_t)(t ^ (t >> 32)) * 2654435761u + (++seed_ctr) * 40503u + (uint32_t)time(0);
@@ -498,8 +494,9 @@ struct Inst {
             /* 1.1.1: the MPC loads only WAVs beside a program, so an MP3 pad is always written as a WAV (as heard), even
              * in a linked kit */
             bool mp3 = is_mp3(p.sample.path);
-            if (!mp3 && (j.link || (p.pitch == 0 && p.decay >= 100 && fabsf(p.gain - 1.0f) < 0.005f))) continue;
-            render_pad(*j.pcm[i], p, heard[i]);
+            bool plain = p.pitch == 0 && j.kit_pitch == 0 && p.decay >= 100 && p.start == 0 && fabsf(p.gain - 1.0f) < 0.005f;
+            if (!mp3 && (j.link || plain)) continue;
+            render_pad(*j.pcm[i], p, heard[i], j.kit_pitch, j.speed);
             if (!heard[i].empty()) rendered[i] = &heard[i];
         }
         ExportResult r = export_xpm(j.dir, j.name, j.pads, j.link, rendered);
@@ -549,15 +546,22 @@ struct Inst {
     /* run on the scanner thread (it walks directories): installs the lists, keeping the folders already chosen */
     void install_folder_lists(const std::vector<std::string> &locs, const std::vector<std::vector<std::string> > &subs) {
         std::lock_guard<std::mutex> l(mu);
-        std::string cs = src.path(), ce = exp.path();
-        src.locs = exp.locs = locs; src.subs = exp.subs = subs;
-        src.set_path(cs); exp.set_path(ce);
+        std::string cs = src.path(), c2 = src2.path(), ce = exp.path();
+        src.locs = src2.locs = exp.locs = locs; src.subs = src2.subs = exp.subs = subs;
+        src.set_path(cs); src2.set_path(c2); exp.set_path(ce);
     }
+    FolderSel &folder_of(int which) { return which >= 4 ? src2 : which >= 2 ? exp : src; }
     void apply_folders_locked() {
-        std::string sp = src.path(), ep = exp.path();
-        cfg.scan.roots = sp.empty() ? def_roots : std::vector<std::string>(1, sp);
+        std::string sp = src.path(), bp = src2.path(), ep = exp.path();
+        cfg.scan.roots.clear();
+        cfg.scan.breaks = bp;
+        if (!sp.empty()) cfg.scan.roots.push_back(sp);
         cfg.export_dir = ep.empty() ? def_export : ep;
-        cfg.scan.max_bytes = (int64_t)SIZE_MB[size_idx] * 1024 * 1024;
+        cfg.scan.skip_loops = true;
+        cfg.scan.max_bytes = 2 * 1024 * 1024;
+        size_idx = 1;
+        link_samples = false;
+        folder_set = cfg.scan.roots.empty() ? 0 : 1;
     }
     /* A location as a person reads it: "<drive> / <path>" (Internal = the Live III's drive, Internal SD = the Force's, a card or
      * stick by its name); a long one keeps its end. */
@@ -597,7 +601,7 @@ struct Inst {
         return s.size() <= max ? s : "~" + s.substr(s.size() - (max - 1));
     }
     static std::string sub_label(const FolderSel &f) {
-        if (f.loc <= 0) return "-";
+        if (f.loc <= 0) return "";
         if (f.sub <= 0) return "(whole folder)";
         std::string pre = std::to_string(f.sub) + "/" + std::to_string(f.subs[f.loc].size() - 1) + " ";
         std::string nm = base_name(f.subs[f.loc][f.sub]);
@@ -607,28 +611,28 @@ struct Inst {
     }
     /* which: 0 source location, 1 source inside, 2 export location, 3 export inside; d = steps */
     /* The folder lists for a drawn pick-list (1.0): which = 0 source location, 1 source inside, 2 export location, 3 export inside. */
-    int folder_count_locked(int which) { FolderSel &f = which < 2 ? src : exp; return which % 2 == 0 ? (int)f.locs.size() : (int)f.subs[f.loc].size(); }
-    int folder_cur_locked(int which) { FolderSel &f = which < 2 ? src : exp; return which % 2 == 0 ? f.loc : f.sub; }
+    int folder_count_locked(int which) { FolderSel &f = folder_of(which); return which % 2 == 0 ? (int)f.locs.size() : (int)f.subs[f.loc].size(); }
+    int folder_cur_locked(int which) { FolderSel &f = folder_of(which); return which % 2 == 0 ? f.loc : f.sub; }
     std::string folder_item_locked(int which, int i) {
-        FolderSel &f = which < 2 ? src : exp;
+        FolderSel &f = folder_of(which);
         if (i < 0 || i >= folder_count_locked(which)) return "";
-        if (which % 2 == 0) return folder_label(f.locs[i], "Default (auto)", 34);
+        if (which % 2 == 0) return folder_label(f.locs[i], "NOT SET", 34);
         return i == 0 ? std::string("(whole folder)") : base_name(f.subs[f.loc][i]);
     }
     void pick_folder(int which, int i) {
         std::lock_guard<std::mutex> l(mu);
-        FolderSel &f = which < 2 ? src : exp;
+        FolderSel &f = folder_of(which);
         if (i < 0 || i >= folder_count_locked(which)) return;
         if (which % 2 == 0) { f.loc = i; f.sub = 0; } else f.sub = i;
         apply_folders_locked();
-        status = which < 2 ? "Source set: 'RESCAN'" : "Export folder set";
+        status = which >= 4 ? "Also set: 'RESCAN'" : which >= 2 ? "Export folder set" : "Source set: 'RESCAN'";
     }
     void step_folder(int which, int d) {
         std::lock_guard<std::mutex> l(mu);
-        FolderSel &f = which < 2 ? src : exp;
+        FolderSel &f = folder_of(which);
         if (which % 2 == 0) f.step_loc(d); else f.step_sub(d);
         apply_folders_locked();
-        status = which < 2 ? "Source set: 'RESCAN'" : "Export folder set";
+        status = which >= 4 ? "Also set: 'RESCAN'" : which >= 2 ? "Export folder set" : "Source set: 'RESCAN'";
     }
 
     /* ---- library ---- */
@@ -638,25 +642,35 @@ struct Inst {
     bool scan_active = false, again = false, again_force = false;
     void start_scan(bool force) {
         Shared &sh = shared();
+        ScanOpts opts;
+        { std::lock_guard<std::mutex> l(mu); opts = cfg.scan; }
+        std::string sg = roots_signature(opts);
+        /* No drum folder yet: still walk the drives so the SETUP arrows have something to step, but do not scan and do
+         * not claim the shared library (a second instance must not wipe one that is already loaded). */
+        bool idle = opts.roots.empty() && !force;
+        if (idle) set_status("STANDBY");
         {
             std::lock_guard<std::mutex> l(smu);
             if (scan_active) { again = true; again_force = again_force || force; return; }
         }
-        {
+        bool quiet = false, claimed = false;
+        if (idle) quiet = true;
+        else {
             std::lock_guard<std::mutex> l(sh.mu);
-            if (sh.scanning) return;               /* another instance is scanning; its result is shared */
-            sh.scanning = true; sh.scan_files = 0;
+            quiet = !force && sh.lib && !sh.lib->recs.empty() && sg == sh.roots_sig;
+            if (!quiet) {
+                if (sh.scanning) return;          /* another instance is scanning; its result is shared */
+                sh.scanning = true; sh.scan_files = 0; claimed = true;
+            }
         }
         if (scanner.joinable()) scanner.join();
         { std::lock_guard<std::mutex> l(smu); scan_active = true; again = false; again_force = false; }
-        set_status("Scanning...");
-        ScanOpts opts;
-        { std::lock_guard<std::mutex> l(mu); opts = cfg.scan; }
-        std::string sg = roots_signature(opts);
-        scanner = std::thread([this, force, opts, sg] { scan_main(force, opts, sg); });
+        if (!quiet) set_status("Scanning...");
+        scanner = std::thread([this, force, opts, sg, quiet, claimed] { scan_main(force, opts, sg, quiet, claimed); });
     }
     void scan_pass(bool force, const ScanOpts &opts, const std::string &sig) {
         Shared &sh = shared();
+        if (opts.roots.empty()) return;
         std::shared_ptr<Library> nl(new Library);
         bool cached = !force && load_cache(cache_path, sig, *nl);
         if (!cached) {
@@ -673,26 +687,39 @@ struct Inst {
             sh.lib = nl; sh.roots_sig = sig;
         }
     }
-    void scan_main(bool force, ScanOpts opts, std::string sig) {
+    void scan_main(bool force, ScanOpts opts, std::string sig, bool quiet, bool claimed) {
         { std::vector<std::string> l; std::vector<std::vector<std::string> > sb; discover_dirs(l, sb); install_folder_lists(l, sb); }
         for (;;) {
-            scan_pass(force, opts, sig);
-            std::lock_guard<std::mutex> l(smu);
-            if (stop || !again) break;
-            again = false; force = again_force; again_force = false;
+            if (!quiet) scan_pass(force, opts, sig);
+            bool cont = false;
+            {
+                std::lock_guard<std::mutex> l(smu);
+                if (!stop && again) {
+                    again = false; force = again_force; again_force = false; cont = true;
+                } else scan_active = false;
+            }
+            if (!cont) break;
             { std::lock_guard<std::mutex> l2(mu); opts = cfg.scan; }
             sig = roots_signature(opts);
+            {
+                Shared &sh = shared();
+                std::lock_guard<std::mutex> l(sh.mu);
+                quiet = !force && sh.lib && !sh.lib->recs.empty() && (opts.roots.empty() || sig == sh.roots_sig);
+                if (!quiet && !opts.roots.empty() && !sh.scanning) { sh.scanning = true; sh.scan_files = 0; claimed = true; }
+            }
+            if (!quiet) set_status("Scanning...");
         }
+        /* An idle pass (no drum folder) never set sh.scanning. Clearing it here would cancel another instance's scan. */
+        bool idle = opts.roots.empty() && !force;
         Shared &sh = shared();
         std::string msg;
         {
             std::lock_guard<std::mutex> l(sh.mu);
-            sh.scanning = false;
-            msg = sh.lib->recs.empty() ? "No samples found" : "Library: " + std::to_string(sh.lib->recs.size()) + " samples";
+            if (claimed) sh.scanning = false;
+            if (opts.roots.empty()) msg = "STANDBY";
+            else msg = sh.lib->recs.empty() ? "No samples found" : "Library: " + std::to_string(sh.lib->recs.size()) + " Samples Loaded";
         }
-        if (!stop) set_status(msg);
-        std::lock_guard<std::mutex> l(smu);
-        scan_active = false;
+        if (!stop && !idle) set_status(msg);
     }
 
     /* ---- kit actions (UI thread) ---- */
@@ -700,17 +727,39 @@ struct Inst {
         Shared &sh = shared();
         uint32_t seed = new_seed();
         AssignResult r;
+        bool breaks = all_breaks.load();
         {
             std::lock_guard<std::mutex> l(sh.mu);
             std::lock_guard<std::mutex> l2(mu);
             if (sh.lib->recs.empty()) { status = sh.scanning ? "Scanning..." : "No samples found"; return; }
+            if (breaks && sh.lib->by_cat[C_BREAKS].empty()) { status = "No breaks found"; return; }
             std::string before[NPADS];
             for (int i = 0; i < NPADS; i++) before[i] = pads[i].has ? pads[i].sample.path : "";
+            uint32_t saved_pool[NPADS];
+            if (breaks) {
+                for (int i = 0; i < NPADS; i++) {
+                    saved_pool[i] = pads[i].pool;
+                    if (!pads[i].locked) pads[i].pool = 1u << C_BREAKS;
+                }
+            } else if (breaks_kit) {
+                for (int i = 0; i < NPADS; i++) if (!pads[i].locked) pads[i].choke = 0;
+                breaks_kit = false;
+                dirty |= D_SEL;
+            }
             r = assign_kit(pads, *sh.lib, seed, prevent_dup);
+            if (breaks) {
+                for (int i = 0; i < NPADS; i++) {
+                    pads[i].pool = saved_pool[i];
+                    if (!pads[i].locked && pads[i].has && pads[i].sample.cat == C_BREAKS) pads[i].choke = 1;
+                }
+                breaks_kit = true;
+                dirty |= D_SEL;
+            }
             for (int i = 0; i < NPADS; i++)
                 if (pads[i].has && pads[i].sample.path != before[i]) drop_pad_locked(i);
             queue_loads_locked();
-            status = r.unresolved ? "Kit: " + std::to_string(NPADS - r.unresolved) + "/16 pads" : "Kit generated";
+            if (breaks) status = r.unresolved ? "Breaks: " + std::to_string(NPADS - r.unresolved) + "/16 pads" : "Breaks kit";
+            else status = r.unresolved ? "Kit: " + std::to_string(NPADS - r.unresolved) + "/16 pads" : "Kit generated";
         }
     }
     void reroll(int i) {
@@ -762,8 +811,9 @@ struct Inst {
         time_t t = time(0); struct tm tmv;
         localtime_r(&t, &tmv);
         char nm[48];
-        strftime(nm, sizeof nm, "PotentialKits-%m%d-%H%M%S", &tmv);
-        j.name = nm; j.dir = cfg.export_dir; j.link = link_samples;
+        strftime(nm, sizeof nm, "TB 1200-%m%d-%H%M%S", &tmv);
+        j.name = nm; j.dir = cfg.export_dir; j.link = false;
+        j.kit_pitch = kit_pitch.load(); j.speed = sp_speed.load();
         push(j);
         status = "Exporting...";
     }
@@ -792,8 +842,7 @@ struct Inst {
      * (unless it is locked). The POOL page's mix-and-match keys are gone from the screen; their params still work. */
     static const int *type_order(int *count) {
         static const int T[] = {-1, C_KICK, C_SNARE, C_CLAP, C_RIM, C_CLOSED_HAT, C_OPEN_HAT, C_HAT, C_CRASH, C_RIDE,
-                                C_CYMBAL, C_TOM, C_CONGA, C_PERC, C_BASS, C_SYNTH, C_STAB, C_CHORD, C_LEAD, C_PAD, C_FX,
-                                C_GLITCH, C_VOX, C_OTHER};
+                                C_PERC, C_BASS, C_MELODIC, C_BREAKS, C_OTHER};
         *count = (int)(sizeof T / sizeof T[0]);
         return T;
     }
@@ -820,31 +869,18 @@ struct Inst {
         dirty |= D_SEL;
     }
     static std::string type_label(const Pad &p, int pad) {
-        static const char *const LONG[NCAT] = {
-            "KICK", "SNARE", "RIM", "CLAP", "HAT", "CLOSED HAT", "OPEN HAT", "TOM", "CONGA", "PERCUSSION", "CRASH", "RIDE",
-            "CYMBAL", "FX", "GLITCH", "VOX", "BASS", "SYNTH", "STAB", "CHORD", "LEAD", "PAD", "OTHER"};
         if (!p.pool) {
             uint32_t d = default_mask(pad);
-            for (int k = 0; k < NCAT; k++) if ((d >> k) & 1) return std::string("AUTO: ") + LONG[k] + ((d & ~(1u << k)) ? "+" : "");
+            for (int k = 0; k < NCAT; k++) if ((d >> k) & 1) return std::string("AUTO: ") + CAT_SHORT[k] + ((d & ~(1u << k)) ? "+" : "");
             return "AUTO";
         }
         int first = -1, cnt = 0;
         for (int k = 0; k < NCAT; k++) if ((p.pool >> k) & 1) { if (first < 0) first = k; cnt++; }
-        return first < 0 ? "AUTO" : std::string(LONG[first]) + (cnt > 1 ? " MIX" : "");
+        return first < 0 ? "AUTO" : std::string(CAT_SHORT[first]) + (cnt > 1 ? " MIX" : "");
     }
-    void apply_style(int st) {
-        if (st < 0 || st >= NSTYLES) return;
-        {
-            std::lock_guard<std::mutex> l(mu);
-            for (int i = 0; i < NPADS; i++) {
-                if (pads[i].locked) continue;
-                const StylePad &sp = STYLES[st][i];
-                pads[i].pool = sp.pool; pads[i].pitch = sp.pitch; pads[i].decay = sp.decay; pads[i].choke = sp.choke;
-            }
-            sync_mirrors_locked();
-        }
+    void apply_style(int) {
         generate();
-        set_status(std::string(STYLE_NAME[st]) + " kit");
+        set_status("Kit rolled");
         mark_pads_dirty();
     }
     void roll() {
@@ -958,12 +994,12 @@ struct Inst {
         std::lock_guard<std::mutex> l(mu);
         std::string s = std::string(STATE_MAGIC) + "\n";
         if (!kit_only)
-            s += "sel=" + std::to_string(sel.load()) + "\nfollow=" + (follow ? "1" : "0") + "\ndup=" + (prevent_dup ? "1" : "0") + "\n" +
-                 "src=" + src.path() + "\nexp=" + exp.path() + "\nlink=" + (link_samples ? "1" : "0") +
-                 "\nloops=" + (cfg.scan.skip_loops ? "1" : "0") + "\nsize=" + std::to_string(size_idx) + "\nwild=" + std::to_string(wild.load()) + "\n";
+            s += "sel=" + std::to_string(sel.load()) + "\nfollow=1\ndup=1\n" +
+                 "src=" + src.path() + "\nsrc2=" + src2.path() + "\nexp=" + exp.path() + "\nlink=0" +
+                 "\nloops=1\nsize=1\nsp=1\nwild=" + std::to_string(wild.load()) + "\n";
         for (int i = 0; i < NPADS; i++) {   /* pitch, decay and choke first: short, and never dropped for a long path */
             char px[64];
-            snprintf(px, sizeof px, "px\t%d\t%d\t%d\t%d\n", i, pads[i].pitch, pads[i].decay, pads[i].choke);
+            snprintf(px, sizeof px, "px\t%d\t%d\t%d\t%d\t%d\n", i, pads[i].pitch, pads[i].decay, pads[i].choke, pads[i].start);
             s += px;
         }
         for (int i = 0; i < NPADS; i++) {
@@ -1001,22 +1037,25 @@ struct Inst {
             pos = e + 1;
             if (first) { first = false; if (line != STATE_MAGIC) return; continue; }
             if (line.compare(0, 4, "sel=") == 0) sel = std::max(0, std::min(NPADS - 1, atoi(line.c_str() + 4)));
-            else if (line.compare(0, 7, "follow=") == 0) follow = atoi(line.c_str() + 7) != 0;
-            else if (line.compare(0, 4, "dup=") == 0) prevent_dup = atoi(line.c_str() + 4) != 0;
+            else if (line.compare(0, 7, "follow=") == 0) follow = true;
+            else if (line.compare(0, 4, "dup=") == 0) prevent_dup = true;
+            else if (line.compare(0, 5, "src2=") == 0) { src2.set_path(line.substr(5)); folders_changed = true; }
             else if (line.compare(0, 4, "src=") == 0) { src.set_path(line.substr(4)); folders_changed = true; }
             else if (line.compare(0, 4, "exp=") == 0) { exp.set_path(line.substr(4)); folders_changed = true; }
-            else if (line.compare(0, 5, "link=") == 0) link_samples = atoi(line.c_str() + 5) != 0;
-            else if (line.compare(0, 6, "loops=") == 0) { cfg.scan.skip_loops = atoi(line.c_str() + 6) != 0; folders_changed = true; }
+            else if (line.compare(0, 5, "link=") == 0) link_samples = false;
+            else if (line.compare(0, 6, "loops=") == 0) { cfg.scan.skip_loops = true; }
             else if (line.compare(0, 5, "wild=") == 0) wild = std::max(0, std::min(2, atoi(line.c_str() + 5)));
-            else if (line.compare(0, 3, "px\t") == 0) {   /* px \t idx \t pitch \t decay \t choke */
-                int i, pi, de, ch;
-                if (sscanf(line.c_str() + 3, "%d\t%d\t%d\t%d", &i, &pi, &de, &ch) == 4 && i >= 0 && i < NPADS) {
+            else if (line.compare(0, 3, "px\t") == 0) {   /* px \t idx \t pitch \t decay \t choke \t start */
+                int i, pi, de, ch, stt = 0;
+                int n = sscanf(line.c_str() + 3, "%d\t%d\t%d\t%d\t%d", &i, &pi, &de, &ch, &stt);
+                if (n >= 4 && i >= 0 && i < NPADS) {
                     pads[i].pitch = std::max(-12, std::min(12, pi));
                     pads[i].decay = std::max(0, std::min(100, de));
                     pads[i].choke = std::max(0, std::min(4, ch));
+                    if (n >= 5) pads[i].start = std::max(0, std::min(100, stt));
                 }
             }
-            else if (line.compare(0, 5, "size=") == 0) { size_idx = std::max(0, std::min(NSIZES - 1, atoi(line.c_str() + 5))); folders_changed = true; }
+            else if (line.compare(0, 5, "size=") == 0) { size_idx = 1; }
             else if (line.compare(0, 4, "pad\t") == 0) {
                 /* pad \t idx \t locked \t pool \t cat \t gain \t path */
                 std::vector<std::string> f;
@@ -1064,18 +1103,21 @@ void *e_create(const char *data_dir) {
     Inst *in = new Inst;
     in->quiet_until = now_ms() + QUIET_MS;
     in->plugin_dir = data_dir && *data_dir ? data_dir : "";
-    in->data_dir = in->plugin_dir.empty() ? "/tmp/potentialkits" : in->plugin_dir + "/data";
+    in->data_dir = in->plugin_dir.empty() ? "/tmp/tb1200" : in->plugin_dir + "/data";
     make_dirs(in->data_dir);
     pt_theme_init(&in->theme, in->plugin_dir.empty() ? 0 : in->plugin_dir.c_str());
     if (!in->plugin_dir.empty()) {   /* <drive>/PotentialSuite Presets/PotentialKits, beside VST2 Plugins: updates keep it */
         std::string d = in->plugin_dir;
         for (int up = 0; up < 2 && !d.empty(); up++) { size_t sl = d.find_last_of('/'); d = sl == std::string::npos || sl == 0 ? std::string() : d.substr(0, sl); }
-        if (!d.empty()) in->user_dir = d + "/PotentialSuite Presets/PotentialKits";
+        if (!d.empty()) in->user_dir = d + "/TB-1200 Presets";
     }
     in->refresh_user();
     in->cfg = load_config(in->data_dir);
     in->def_roots = in->cfg.scan.roots;
     in->def_export = in->cfg.export_dir;
+    if (!in->cfg.scan.roots.empty()) in->src.set_path(in->cfg.scan.roots[0]);
+    if (!in->cfg.scan.breaks.empty()) in->src2.set_path(in->cfg.scan.breaks);
+    if (in->cfg.export_picked) in->exp.set_path(in->def_export);
     for (int i = 0; i < NSIZES; i++) if (SIZE_MB[i] * 1024LL * 1024 <= in->cfg.scan.max_bytes) in->size_idx = i;   /* conf's max_mb, rounded down to a choice */
     in->apply_folders_locked();
     in->sync_mirrors_locked();      /* the "<key>_on" mirrors must be right before any state is restored: a new track has none */
@@ -1138,9 +1180,19 @@ void e_set_param(void *h, const char *key, const char *val) {
     if (!strcmp(key, "normalise")) { if (is_on(val)) in->normalise(); return; }
     if (!strcmp(key, "export")) { if (is_on(val)) in->do_export_req(); return; }
     if (!strcmp(key, "rescan")) { if (is_on(val)) in->start_scan(true); return; }
+    if (!strcmp(key, "all_breaks") || !strcmp(key, "run_stop")) {
+        bool breaks = !strcmp(key, "all_breaks");
+        bool on = is_on(val);
+        bool cur = breaks ? in->all_breaks.load() : in->run_stop.load();
+        if (on == cur) return;
+        if (!in->flip_ok(key)) { in->dirty |= breaks ? D_BREAKS : D_RUN; return; }   /* the touch's second flip: keep the light on */
+        if (breaks) { in->all_breaks = on; in->set_status(on ? "All breaks: NEW KIT" : "Drums: NEW KIT"); }
+        else { in->run_stop = on; in->set_status(on ? "Stopped" : "Running"); }
+        return;
+    }
     {   /* SETTINGS: <src|exp>_<loc|sub>_<prev|next|prev10|next10> */
-        static const char *const F[] = {"src_loc", "src_sub", "exp_loc", "exp_sub"};
-        for (int w = 0; w < 4; w++) {
+        static const char *const F[] = {"src_loc", "src_sub", "exp_loc", "exp_sub", "src2_loc", "src2_sub"};
+        for (int w = 0; w < 6; w++) {
             size_t fl = strlen(F[w]);
             if (strncmp(key, F[w], fl) || key[fl] != '_') continue;
             const char *v = key + fl + 1;
@@ -1153,11 +1205,10 @@ void e_set_param(void *h, const char *key, const char *val) {
         }
     }
     if (!strncmp(key, "fl_pick:", 8)) { in->pick_folder(atoi(key + 8), atoi(val)); return; }
-    if (!strcmp(key, "export_mode")) { std::lock_guard<std::mutex> l(in->mu); in->link_samples = atoi(val) == 1; return; }
-    if (!strcmp(key, "skip_loops")) { std::lock_guard<std::mutex> l(in->mu); in->cfg.scan.skip_loops = is_on(val); in->status = "'RESCAN' to apply"; return; }
-    if (!strcmp(key, "max_size")) { std::lock_guard<std::mutex> l(in->mu); in->size_idx = std::max(0, std::min(NSIZES - 1, atoi(val))); in->apply_folders_locked(); in->status = "'RESCAN' to apply"; return; }
-    if (!strcmp(key, "prevent_dup")) { std::lock_guard<std::mutex> l(in->mu); in->prevent_dup = is_on(val); return; }
-    if (!strcmp(key, "follow")) { in->follow = is_on(val); return; }
+    if (!strcmp(key, "export_mode") || !strcmp(key, "skip_loops") || !strcmp(key, "max_size") || !strcmp(key, "prevent_dup") || !strcmp(key, "sp_colour")) return;
+    if (!strcmp(key, "follow")) { in->follow = true; return; }
+    if (!strcmp(key, "kit_pitch")) { in->kit_pitch = (int)lround(std::max(-12.0, std::min(12.0, atof(val)))); return; }
+    if (!strcmp(key, "sp_speed")) { int m = (int)lround(atof(val)); if (m < 0) m = 0; if (m > 2) m = 2; in->sp_speed = m; return; }
     if (!strcmp(key, "sel_pad")) {
         std::lock_guard<std::mutex> l(in->mu);
         in->sel = std::max(0, std::min(NPADS - 1, (int)(atof(val) + 0.5) - 1));
@@ -1168,11 +1219,13 @@ void e_set_param(void *h, const char *key, const char *val) {
     if (!strcmp(f, "gain")) { std::lock_guard<std::mutex> l(in->mu); in->pads[pad].gain = (float)std::max(0.0, std::min(200.0, atof(val))) / 100.0f; }
     else if (!strcmp(f, "pitch")) { std::lock_guard<std::mutex> l(in->mu); in->pads[pad].pitch = (int)lround(std::max(-12.0, std::min(12.0, atof(val)))); }
     else if (!strcmp(f, "decay")) { std::lock_guard<std::mutex> l(in->mu); in->pads[pad].decay = (int)lround(std::max(0.0, std::min(100.0, atof(val)))); }
+    else if (!strcmp(f, "attack")) { std::lock_guard<std::mutex> l(in->mu); in->pads[pad].start = (int)lround(std::max(0.0, std::min(100.0, atof(val)))); }
     else if (!strcmp(f, "choke")) { std::lock_guard<std::mutex> l(in->mu); in->pads[pad].choke = (int)lround(std::max(0.0, std::min(4.0, atof(val)))); }
     else if (!strcmp(f, "lock")) {
         std::lock_guard<std::mutex> l(in->mu);
         if (is_on(val) == in->pads[pad].locked || !in->flip_ok(key)) return;
         in->pads[pad].locked = is_on(val); in->sync_mirrors_locked();
+        in->status = std::string("Pad ") + std::to_string(pad + 1) + (in->pads[pad].locked ? " locked" : " unlocked");
     }
     else if (!strncmp(f, "cat_", 4)) {      /* sel_cat_<name>: one category in/out of the pad's pool */
         for (int k = 0; k < NCAT; k++) if (!strcmp(f + 4, CAT_NAME[k])) {
@@ -1220,12 +1273,13 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
     /* The wrapper polls every text param from the audio thread (to notice text that changed by itself): there a lock that is
      * busy (Generate holds them for a few ms) means "no text this time", never a wait. Other threads wait as usual. */
     bool audio = in->audio_known.load() && pthread_equal(pthread_self(), in->audio_tid);
-    if (!strcmp(key, "lib_info")) {
+    if (!strcmp(key, "banner") || !strcmp(key, "lib_info")) {
         Shared &sh = shared();
         std::unique_lock<std::mutex> l(sh.mu, std::defer_lock);
         if (audio) { if (!l.try_lock()) return 0; } else l.lock();
         if (sh.scanning) return put(buf, n, "Scanning...");
-        return put(buf, n, sh.lib->recs.empty() ? "No samples" : std::to_string(sh.lib->recs.size()) + " samples");
+        if (!in->folder_set.load()) return put(buf, n, "STANDBY");
+        return put(buf, n, "Library: " + std::to_string(sh.lib->recs.size()) + " Samples Loaded");
     }
     std::unique_lock<std::mutex> l(in->mu, std::defer_lock);
     if (audio) { if (!l.try_lock()) return 0; } else l.lock();
@@ -1235,31 +1289,33 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
         const char *c2 = strchr(key + 8, ':');
         return c2 ? put(buf, n, in->folder_item_locked(atoi(key + 8) & 3, atoi(c2 + 1))) : 0;
     }
-    if (!strcmp(key, "src_loc_name")) return put(buf, n, Inst::folder_label(in->src.locs[in->src.loc], "Default (auto)", 44));
-    if (!strcmp(key, "exp_loc_name")) return put(buf, n, Inst::folder_label(in->exp.locs[in->exp.loc], "Default (auto)", 44));
+    if (!strcmp(key, "src_loc_name")) return put(buf, n, Inst::folder_label(in->src.locs[in->src.loc], "NOT SET", 44));
+    if (!strcmp(key, "src2_loc_name")) return put(buf, n, Inst::folder_label(in->src2.locs[in->src2.loc], "NOT SET", 44));
+    if (!strcmp(key, "exp_loc_name")) return put(buf, n, Inst::folder_label(in->exp.locs[in->exp.loc], "NOT SET", 44));
     if (!strcmp(key, "src_sub_name")) return put(buf, n, Inst::sub_label(in->src));
+    if (!strcmp(key, "src2_sub_name")) return put(buf, n, Inst::sub_label(in->src2));
     if (!strcmp(key, "exp_sub_name")) return put(buf, n, Inst::sub_label(in->exp));
-    if (!strncmp(key, "src_loc_", 8) || !strncmp(key, "src_sub_", 8) || !strncmp(key, "exp_loc_", 8) || !strncmp(key, "exp_sub_", 8)) return put(buf, n, "0");   /* triggers */
-    if (!strcmp(key, "export_mode")) return put(buf, n, in->link_samples ? "1" : "0");
-    if (!strcmp(key, "skip_loops")) return put(buf, n, in->cfg.scan.skip_loops ? "1" : "0");
-    if (!strcmp(key, "max_size")) return put(buf, n, std::to_string(in->size_idx));
+    if (!strncmp(key, "src_loc_", 8) || !strncmp(key, "src_sub_", 8) || !strncmp(key, "src2_loc_", 9) || !strncmp(key, "src2_sub_", 9) || !strncmp(key, "exp_loc_", 8) || !strncmp(key, "exp_sub_", 8)) return put(buf, n, "0");   /* triggers */
+    if (!strcmp(key, "export_mode")) return put(buf, n, "0");
+    if (!strcmp(key, "skip_loops")) return put(buf, n, "1");
+    if (!strcmp(key, "max_size")) return put(buf, n, "1");
+    if (!strcmp(key, "sp_colour")) return put(buf, n, "1");
+    if (!strcmp(key, "sp_speed")) return put(buf, n, std::to_string(in->sp_speed.load()));
+    if (!strcmp(key, "kit_pitch")) return put(buf, n, std::to_string(in->kit_pitch.load()));
     if (!strcmp(key, "status")) return put(buf, n, in->status);
     if (!strcmp(key, "export_name")) return put(buf, n, in->export_name.empty() ? "-" : in->export_name);
     if (!strcmp(key, "prevent_dup")) return put(buf, n, in->prevent_dup ? "1" : "0");
     if (!strcmp(key, "sel_pad")) return put(buf, n, std::to_string(in->sel.load() + 1));
-    if (!strcmp(key, "follow")) return put(buf, n, in->follow ? "1" : "0");
-    if (!strncmp(key, "tile_", 5)) {   /* a pad tile: its sample, "*" first when locked */
-        int i = atoi(key + 5) - 1;
-        if (i < 0 || i >= NPADS) return 0;
-        const Pad &t = in->pads[i];
-        std::string s = !t.has ? std::string("-") : (in->loaded[i] == 2 ? "! " : "") + short_name(t.sample.path, 16);
-        return put(buf, n, (t.locked ? "* " : "") + s);
-    }
+    if (!strcmp(key, "follow")) return put(buf, n, "1");
+    if (!strcmp(key, "all_breaks")) return put(buf, n, in->all_breaks.load() ? "1" : "0");
+    if (!strcmp(key, "run_stop")) return put(buf, n, in->run_stop.load() ? "1" : "0");
+    if (!strncmp(key, "tile_", 5)) return put(buf, n, "");
     int pad; const char *f;
     if (!split_key(in, key, &pad, &f)) return 0;
     const Pad &p = in->pads[pad];
     if (!strcmp(f, "pitch")) return put(buf, n, std::to_string(p.pitch));
     if (!strcmp(f, "decay")) return put(buf, n, std::to_string(p.decay));
+    if (!strcmp(f, "attack")) return put(buf, n, std::to_string(p.start));
     if (!strcmp(f, "choke")) return put(buf, n, std::to_string(p.choke));
     if (!strcmp(f, "name") || !strcmp(f, "name_full")) {
         if (!p.has) return put(buf, n, "(empty)");
@@ -1292,18 +1348,36 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
 void e_render(void *h, int16_t *out, int frames) {
     Inst *in = (Inst *)h;
     if (!in->audio_known.load()) { in->audio_tid = pthread_self(); in->audio_known = true; }
-    static const float CUT_K = 0.985f;    /* a choked pad fades out in about 1.5 ms, so it doesn't click */
+    if (in->run_stop.load()) {
+        for (int p = 0; p < NPADS; p++) { in->pending[p].exchange(0); in->voice[p].p = 0; }
+        memset(out, 0, (size_t)frames * 2 * sizeof(int16_t));
+        return;
+    }
+    static const float CUT_K = 0.985f;
+    int speed = in->sp_speed.load();
+    int kitp = in->kit_pitch.load();
     for (int p = 0; p < NPADS; p++) {
         int v = in->pending[p].exchange(0);
         if (!v) continue;
         const Pcm *pcm = in->buf[p].load();
         if (!pcm) continue;
-        /* the pad's settings are plain values written by the UI thread: a torn read is harmless, a lock here is not allowed */
         const Pad &pd = in->pads[p];
         Inst::Voice &vo = in->voice[p];
-        vo.p = pcm; vo.pos = 0; vo.amp = (v / 127.0f) * pd.gain;
-        vo.rate = pow(2.0, pd.pitch / 12.0); vo.env = 1; vo.k = decay_k(pd.decay); vo.cut = 1;
-        if (pd.choke > 0)   /* CHOKE: the other pads in this group stop */
+        uint32_t total = pcm->frames();
+        int semi = pd.pitch + kitp;
+        if (semi > 24) semi = 24;
+        if (semi < -24) semi = -24;
+        vo.p = pcm;
+        vo.pos = start_at(total, pd.start);
+        vo.end = end_at(total, pd.decay);
+        if (vo.end < vo.pos + 2) vo.end = vo.pos + 2;
+        vo.amp = (v / 127.0f) * shaped_gain(pd.gain);
+        vo.rate = pow(2.0, semi / 12.0);
+        if (vo.rate < 0.25) vo.rate = 0.25;
+        vo.fade = 1; vo.cut = 1;
+        vo.colour.reset();
+        vo.colour.set_speed(speed);
+        if (pd.choke > 0)
             for (int q = 0; q < NPADS; q++)
                 if (q != p && in->pads[q].choke == pd.choke && in->voice[q].p) in->voice[q].cut = CUT_K;
     }
@@ -1314,29 +1388,19 @@ void e_render(void *h, int16_t *out, int frames) {
         Inst::Voice &vo = in->voice[p];
         if (!vo.p) continue;
         uint32_t total = vo.p->frames();
-        const int16_t *s = &vo.p->lr[0];
-        int k = 0;
-        if (vo.rate == 1.0 && vo.k == 1.0f && vo.cut == 1.0f) {   /* the plain case: Lucky Dip's own loop */
-            uint32_t pos = (uint32_t)vo.pos;
-            for (; k < n && pos < total; k++, pos++) { mix[k * 2] += s[pos * 2] * vo.amp; mix[k * 2 + 1] += s[pos * 2 + 1] * vo.amp; }
-            vo.pos = pos;
-            if (pos >= total) vo.p = 0;
-            continue;
-        }
-        for (; k < n; k++) {
-            if (vo.pos >= total - 1 || vo.env < 1e-4f) { vo.p = 0; break; }
+        const int16_t *sm = &vo.p->lr[0];
+        for (int k = 0; k < n; k++) {
+            if (vo.pos >= vo.end || vo.pos >= total) { vo.p = 0; break; }
             uint32_t i0 = (uint32_t)vo.pos;
-            float f = (float)(vo.pos - i0), g = vo.amp * vo.env;
-            mix[k * 2] += (s[i0 * 2] + (s[i0 * 2 + 2] - s[i0 * 2]) * f) * g;
-            mix[k * 2 + 1] += (s[i0 * 2 + 1] + (s[i0 * 2 + 3] - s[i0 * 2 + 1]) * f) * g;
+            float e = end_env(i0, (uint32_t)vo.end) * vo.amp * vo.fade;
+            float l = sm[i0 * 2] * e, r = sm[i0 * 2 + 1] * e;
+            vo.colour.process(l, r);
+            mix[k * 2] += l; mix[k * 2 + 1] += r;
             vo.pos += vo.rate;
-            vo.env *= vo.k * vo.cut;
+            vo.fade *= vo.cut;
         }
     }
-    for (int i = 0; i < n * 2; i++) {
-        float x = mix[i];
-        out[i] = (int16_t)(x > 32767.0f ? 32767 : x < -32768.0f ? -32768 : x);
-    }
+    for (int i = 0; i < n * 2; i++) out[i] = clamp16(mix[i]);
     for (int i = n * 2; i < frames * 2; i++) out[i] = 0;
 }
 

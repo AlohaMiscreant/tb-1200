@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 628">
+<rect width="1280" height="628" fill="#6c737c"/>
+<rect x="6" y="6" width="1268" height="616" rx="8" fill="#c5d0db"/>
+<rect x="6" y="6" width="1268" height="616" rx="8" fill="none" stroke="#8e99a4" stroke-width="2"/>
+<text x="26" y="30" font-family="sans-serif" font-size="24" font-weight="700" fill="#1a2740" letter-spacing="0.5">TB-1200</text>
+<text x="158" y="30" font-family="sans-serif" font-size="16" font-weight="500" fill="#3a628f">turbo</text>
+</svg>

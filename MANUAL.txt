@@ -1,0 +1,139 @@
+TB 1200 TURBO
+AKAI MPC PLUGIN
+OPERATIONS GUIDE
+
+THE SCOOP
+
+Inspired by the legendary E-mu SP-1200 drum machine and sampler, TB 1200 TURBO takes that classic gritty sound and pushes it somewhere more experimental. It builds a randomized 16-pad kit from your own drum and breakbeat libraries, and maps each sample to its own pad.
+
+Press NEW KIT for a new kit of 16 samples, one per pad. To work with breakbeats only, open SETUP, turn on ALL BREAKS, then press NEW KIT. That loads 16 breaks, one per pad, all in one choke group so the loops do not pile up.
+
+It works with a library of any size. A larger library just means more combinations.
+
+THE CONCEPT
+
+The original SP-1200 gave producers a small palette and made them experiment. TB 1200 TURBO takes that a step further.
+
+- Randomized sample selection. Every new kit is a different combination.
+- Breakbeat experimentation. A whole break can live on one pad, so rhythms can land in ways you would not have programmed.
+- Creative unpredictability. You do not have to build every kit by hand. Let the machine suggest the combination.
+- A vintage workflow. Find a sound, chop a rhythm, and make something. The point is not a perfect setting.
+
+THE SOUND
+
+If you want the SP-1200 color heard on so many hip-hop records, this is that idea. It is not just a lower bit depth. What you hear, and what an exported kit contains, is 12-bit, held at 22.4 kHz, with soft-clipping in front.
+
+One of the old tricks was to sample a record at 45 RPM, then play it back at the original speed. That saved sample time, and it left a color that sounds warm and a little unnatural at the same time. TB 1200 TURBO has three playback settings.
+
+- 33 RPM. Played as if the sound was sampled at 33 RPM and played back at the same speed. A 4-pole ladder filter sits in front of the 22.4 kHz hold. This is the roundest of the three.
+- 45 RPM to 33 RPM. Played as if the sound was sampled at 45 RPM and then pitched back to normal. The filter is out of the way, so the highs fold back in as grit.
+- 78 RPM to 33 RPM. The same trick, taken further: sampled as if at 78 RPM, then pitched back. No filter. This is the most extreme of the three.
+
+Soft-clipping and the 12-bit step are on at every speed. The ladder filter is only on at 33 RPM. Whichever speed you pick is baked into the export, the same as playback.
+
+MAIN PAGE
+
+STATUS WINDOW
+
+Shows what the plugin is doing, and how many samples are available.
+
+TOP KEYS
+
+- NEW KIT. Fills every pad that is empty or unlocked.
+- CLEAR PADS. Clears every pad that is not locked.
+- PAD LOCK. Locks the selected pad. Press it again to unlock. NEW KIT leaves a locked pad alone.
+- PAD ROLL. Gives that pad a new sample of the same type. A locked pad will not roll.
+- EXPORT KIT. Saves the program (XPM) and the 16 samples into the folder you chose. Drum files are named by type, such as KICK 1 or SNARE 1. A breaks kit is named BREAK 01, BREAK 02, and so on.
+
+16 PADS
+
+Press a pad to hear it and to select it. The red LED marks the pad you are editing. From there you can shape a drum hit or a break.
+
+PAD TYPE
+
+Shows what the selected pad draws from: kick, snare, percussion, break, and so on. The arrows step through the types for that pad. The pads start in a standard 16-pad drum layout, and you can change any of them.
+
+If the type you picked is not in the folder, the pad borrows a close sound, then any other drum. The pad still plays, and PAD ROLL can still change it.
+
+FADERS
+
+- GAIN. How hard the selected pad hits the input.
+- TUNE. Pitch of the selected pad, up or down 12 semitones. Tuning skips and repeats samples. It does not blend them.
+- START. Where the sample begins. 0 is the start of the file. Higher skips further in.
+- END. Where the sample ends. 100 plays to the end. Lower stops sooner.
+- PITCH. Pitch of all 16 pads at once, up or down 12 semitones.
+
+CHOKE
+
+OFF, 1, 2, 3, and 4. Pads in the same group cut each other off. OFF plays freely. ALL BREAKS puts every pad in one group, so two loops do not play at the same time.
+
+SETUP PAGE
+
+DIRECTORIES
+
+- DRUM LIBRARY. The folder of drum one-shots.
+- BREAKS. The folder the breaks are pulled from.
+- SAVE LOCATION. Where the XPM and the kit's samples are saved.
+- SYSTEM STATUS. The current status, and how many samples loaded.
+
+A subfolder list stays blank until the folder above it is set. An empty choice reads NOT SET.
+
+KEYS
+
+- 33 RPM TO SAME. Sampled at 33, played back at 33. The ladder filter is on.
+- 45 RPM TO 33 RPM. Sampled at 45, played back at 33. The filter is off.
+- 78 RPM TO 33 RPM. Sampled at 78, played back at 33. The filter is off.
+- EXPORT KIT. Same as on the main page.
+- NEW KIT. Same as on the main page.
+- ALL BREAKS. Switches the pool from drum hits to breaks. Press it again for drums. The light stays on while it is active. NEW KIT is what fills the pads.
+- RUN STOP. A panic key. It stops everything that is playing and holds the plugin silent while the light is on. Press it again and the pads play.
+- RESCAN SAMPLES. Reads the folders you selected.
+
+GETTING STARTED
+
+You need an MPC on OS 3.10.1 or newer. In Preferences, under Enhancements (Beta), turn on Enable Enhancements and External Plugin Support.
+
+Copy the whole folder "AlohaMiscreant - VST - TB 1200" into a folder named VST2 Plugins at the top of the MPC drive, a USB stick, or a card. Copy the folder itself, not just the files inside it. Restart. TB 1200 TURBO shows up as an instrument plugin.
+
+Before you play, keep your samples in two folders on the internal SSD, a memory card, or another drive.
+
+- Drum One Shots, for individual hits.
+- Drum Breaks, for full loops and breakbeats.
+
+Already split that way, with the files and subfolders named clearly? Skip to Step 3.
+
+Step 1. Organize your drum samples
+
+Put the individual hits in Drum One Shots. A hit is used only if it is 2 MB or smaller. Anything larger is skipped. So is a file or folder with "loop" in the name, and a file that already looks like a tempo loop.
+
+Hits are sorted by folder and file name. A folder called Kicks, or a file called kick_01.wav, is a kick. The same idea covers snares, hats, toms, cymbals, and the rest.
+
+Step 2. Organize your breakbeats
+
+Put the loops and breaks in Drum Breaks. Breaks are not sorted by name. TB 1200 TURBO pulls them straight from the folder you point at. A break is used only if it is between 1 MB and 4 MB. Shorter and longer files are left out.
+
+Step 3. Assign your drum library
+
+On SETUP, set DRUM LIBRARY to the hits folder. If the hits are in a subfolder, pick that next.
+
+Step 4. Assign your breakbeat library
+
+Set BREAKS to the breaks folder, and a subfolder if you need one.
+
+Step 5. Choose a save location
+
+Set SAVE LOCATION to the folder where kits should be written. EXPORT KIT saves the XPM and a copy of every sample in the current kit. Leave enough room for that.
+
+Step 6. Rescan
+
+Press RESCAN SAMPLES. A small library finishes in a few seconds. A large one can take around 30 seconds, and sometimes longer. When it is done, SYSTEM STATUS shows how many samples loaded.
+
+Press NEW KIT and let it go. Each press is a new set of 16, drawn from your own library.
+
+For 16 breaks, turn on ALL BREAKS, then press NEW KIT. To go back to drum hits, press ALL BREAKS again, then NEW KIT. You get another 16 parts, back on the standard pad layout.
+
+DISCLAIMER
+
+TB 1200 TURBO is an open-source plugin for Akai MPC. It is a fork of PotentialKits by PotentialBreakfast, itself a fork of Lucky Dip by sd88me. It includes no sample content and no E-mu code. It is not affiliated with, endorsed by, or sponsored by Akai, inMusic Brands, or E-mu Systems.
+
+It has been tested on an Akai MPC Live III running MPC OS 3.11. Other models and OS versions are not guaranteed. Use it at your own discretion.

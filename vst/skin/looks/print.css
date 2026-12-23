@@ -51,12 +51,15 @@ text { font-family: var(--font); font-weight: 600; }
 .button-bg { stroke: var(--p-ink); stroke-width: 3; filter: none; }
 .button-sheen { display: none; }
 .button-tx { font-family: var(--font); font-weight: 700; font-size: var(--button-size); letter-spacing: 0.02em; fill: var(--p-ink); }
+.button.look-image .button-tx { fill: #f4f1ea; }
 
 /* option segments */
 .seg-bg { stroke: var(--p-ink); stroke-width: 2; }
 .seg-sheen { display: none; }
 /* option names are set in a condensed face so long ones fit their keys */
 .seg-tx { font-family: "Plex Cond", var(--font); font-weight: 700; font-size: var(--seg-size); letter-spacing: 0.04em; }
+.seg.look-image .seg-tx { fill: #f4f1ea; font-size: 18px; }
+.seg.look-image svg[height="200"] ~ .seg-tx { font-size: 16px; letter-spacing: 0.01em; }
 
 /* text boxes: a dark display window */
 .box-label { font-family: var(--mono); font-weight: 500; letter-spacing: 0.08em; fill: var(--p-ink); }

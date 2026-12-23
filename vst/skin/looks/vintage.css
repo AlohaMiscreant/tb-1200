@@ -54,12 +54,14 @@ text { font-family: var(--font); font-weight: 600; }
 .button-bg { stroke: var(--p-ink); stroke-width: 3; filter: drop-shadow(0 4px 0 var(--p-shadow)); }
 .button-sheen { display: none; }
 .button-tx { font-family: var(--font); font-weight: 700; font-size: var(--button-size); letter-spacing: 0.02em; fill: var(--p-ink); }
+.button.look-image .button-tx { fill: #f4f1ea; }
 
 /* option segments */
 .seg-bg { stroke: var(--p-ink); stroke-width: 2; }
 .seg-sheen { display: none; }
 /* option names are set in a condensed face so long ones fit their keys */
 .seg-tx { font-family: "Plex Cond", var(--font); font-weight: 700; font-size: var(--seg-size); letter-spacing: 0.04em; }
+.seg.look-image .seg-tx { fill: #f4f1ea; font-size: 16px; }
 
 /* text boxes: a dark display window */
 .box-label { font-family: var(--font); font-weight: 700; letter-spacing: 0.1em; fill: var(--p-ink); }

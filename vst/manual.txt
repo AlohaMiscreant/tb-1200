@@ -1,44 +1,32 @@
 = START
-# PotentialKits: a drum kit from your own samples
-Reaches into your sample folders and pulls out 16 sounds for the pads: a kick, a snare, hats and so on, plus a few surprises. Lock what you like, roll the rest, then save it.
+# TB 1200: a drum kit from your own samples
+Reaches into your sample folders and pulls out 16 sounds for the pads: a kick, a snare, hats and so on, plus a few surprises. Lock what you like, roll the rest, then save it. Playback and exported kits run through a 12-bit, 22.4 kHz colour (SETUP page): a soft clip, a 4-pole low-pass on 33, and the same grit when a pad is tuned.
 
-- Load it as a plugin instrument (a plugin program). The first time, it scans your drives for samples.
-- It looks in the Expansions and Samples folders on every drive. Pick another folder on the SETUP page.
-- Tap NEW KIT or ROLL on the KIT page, or a KIT STYLE on the STYLES page.
+- Load it as a plugin instrument (a plugin program). It does not search the card on its own.
+- On SETUP, set DRUM LIBRARY to one folder and BREAKS to another, then press RESCAN. The drum folder is sorted by name. A break is any file in the BREAKS folder between 1 MB and 4 MB. Shorter and longer files there are left out.
+- Tap EXPORT KIT, NEW KIT or CLEAR PADS on the TB 1200 page. CLEAR PADS empties every unlocked pad.
 - Play the pads, or tap a tile on the KIT page to hear it.
 
-The full PotentialSuite manual: github.com/PotentialBreakfast/potential-plugins
+The operations guide ships beside the plugin as manual.txt.
 
 = KIT
 # The KIT page
-- The 16 tiles are laid out like the MPC's pads (A01 bottom left). A tile shows its sample; * means locked.
-- Tap a tile to hear it and select it. Playing a pad selects it too (FOLLOW PLAYED PAD, SETUP page).
-- TYPE: what the pad draws from. Tap the arrows: KICK, SNARE, CLAP ... BASS, SYNTH ... The pad gets a new sound of that type straight away. AUTO is the pad's usual sound.
-- LOCK keeps a pad's sample through NEW KIT, styles and ROLL. REROLL gives the pad a new one.
-- GAIN, PITCH (12 semitones each way) and DECAY (100 % is the whole sample) shape the pad.
+- The 16 keycaps are laid out like the MPC's pads (A01 bottom left). They show no sample name. The readout shows the selected pad's type.
+- Tap a tile to hear it and select it. Playing a pad selects it too.
+- ALL BREAKS is a switch. While its light is on, NEW KIT fills the pads from the BREAKS folder and puts all 16 in one choke group. Press it again and NEW KIT goes back to drums.
+- RUN / STOP, to the right of ALL BREAKS, cuts off everything that is playing and holds it silent while the light is on. Press it again and the light goes out: the pads play again.
+- TYPE: what the pad draws from. AUTO is the pad's usual sound. If that sound is not in the folder, AUTO uses a close one (an open hat can be a closed hat, a bass a kick), then any other drum, so the pad still plays and PAD ROLL can change it. OTHER takes any sample in the library. BREAKS takes a file from the BREAKS folder. Cymbals are crashes. Toms and congas are percussion.
+- EXPORT KIT writes the kit to the folder chosen on SETUP. The samples are copied into that kit and named by type: KICK 1, SNARE 1. A break kit is named BREAK 01, BREAK 02, and so on.
+- PAD LOCK toggles the selected pad. Tap once and the key stays down: NEW KIT leaves that pad alone. Tap it again and the pad unlocks. PAD ROLL gives the pad a new sample. CLEAR PADS empties every unlocked pad.
+- GAIN and TUNE (12 semitones on the selected pad) shape that pad. TUNE and PITCH skip or repeat samples instead of blending them. START chooses where the sample starts: 0 is the beginning, and higher skips further in. END chooses where it ends: 100 plays to the end of the file, and lower stops sooner, the same kind of trim as START. PITCH, the fader after END, shifts the whole kit by 12 semitones either way.
 - CHOKE: pads in the same group cut each other off, like closed and open hats. OFF plays freely.
-
-= STYLES
-# Styles and ROLL
-- KIT STYLES set what each pad draws from, its pitch, decay and choke, then pick a kit: CLASSIC, BOOM BAP, LO-FI, TRAP, HOUSE, DUSTY JAZZ, PERCUSSION, ELECTRO and WEIRD.
-- ROLL KIT (or ROLL on the KIT page): MILD gives up to four pads a new sample. MEDIUM makes a new kit with a little pitch and decay. WILD mixes up what the pads draw from too.
-- Locked pads are always left alone. UNLOCK ALL frees them; CLEAR ALL empties every unlocked pad.
-
-= SAVE
-# Saving the kit
-- USER KITS: tap SAVE (it says NOW TAP A SLOT), then a slot. Tap a filled slot to bring the kit back, in any project. They live in PotentialSuite Presets/PotentialKits beside your VST2 Plugins folder.
-- EXPORT KIT writes a normal MPC drum program (.xpm) with your 16 samples on pads A01 to A16. Load it from the browser like any kit.
-- Pads with PITCH, DECAY or GAIN changed are saved as you hear them, as new WAV files. CHOKE becomes the program's mute groups.
-- MATCH LEVELS evens out loud and quiet pads first.
-- Kits go to PotentialKits/Kits on the plugin's drive, or the folder you pick on the SETUP page. With LINK TO ORIGINALS the samples are linked, not copied.
 
 = HELP
 # Good to know
 - Pads play MIDI notes 0 to 15 and 36 to 51, so the pads, a keyboard and the sequencer all work.
-- Sounds are sorted by their folder and file names: a folder called Kicks, or a file called punchy_kick_01.wav, is a kick.
-- SKIP LOOPS leaves out files that look like loops. MAX SIZE leaves out big files. Press RESCAN after changing either.
-- Very long files are cut to 15 seconds on the pad. If you move or delete a sample, its tile shows ! before the name.
-- Looks: Print Plate, Night Rack, Colour Block, Vintage or Hi-Fi, on the SETUP page.
-- PotentialKits is a fork of Lucky Dip by sd88me. Thanks to him.
-
-Ideas, bugs and criticism are all welcome: github.com/PotentialBreakfast/mpc-vst-potentialkits
+- Sounds are sorted by their folder and file names: a folder called Kicks, or a file called punchy_kick_01.wav, is a kick. Bass also matches a file or folder named sub or 808, unless the name is already a kick, snare, hat or another specific sound. Toms and congas are percussion. Cymbals are crashes. Synth, stab, chord, lead and pad are melodic.
+- Loops are left out. Files larger than 2 MB are left out. Only the one folder chosen on SETUP is searched. Press RESCAN after changing it.
+- EXPORT always copies the sounds next to the program and names them by type: KICK 1, SNARE 1, CLOSED HAT 1. Breaks are named BREAK 01, BREAK 02.
+- Playback and exported kits are always 12-bit, 22.4 kHz, with a soft clip in front. 33 plays through a 4-pole low-pass. 45 to 33 and 78 to 33 skip the filter, sample faster, then slow back, so the pitch stays and the highs fold in. Tuning a pad skips or repeats samples instead of blending them.
+- That colour is on playback and on exported kits. It is not an E-mu product, and it does not use their samples or code.
+- TB-1200 is a fork of PotentialKits by PotentialBreaks, itself a fork of Lucky Dip by sd88me. Thanks to both.

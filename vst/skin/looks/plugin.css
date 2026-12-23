@@ -1,0 +1,39 @@
+/* TB-1200 face, drawn over the Print Plate stylesheet.
+ * Cool gray metal, square cream keys, blue rules, a yellow-green display. */
+:root {
+  --radius: 2px;
+  --p-ink: #1c1e22;
+  --p-cream: #f3efe4;
+  --p-well: #3a3e44;
+  --p-face: #f3efe4;
+  --sheen: 0;
+}
+
+.frame-border { fill: #4a4f57; stroke: #3e6f96; stroke-width: 1.5; rx: 2px; }
+.frame-rule { stroke: #3e6f96; stroke-width: 2; }
+.frame-title { fill: #f4f1ea; letter-spacing: 0.14em; }
+
+.button-bg { fill: var(--fill, #f3efe4); stroke: #1c1e22; stroke-width: 2; rx: 2px; }
+.button-tx { fill: #1c1e22; letter-spacing: 0.06em; }
+.button.look-image .button-tx { fill: #f4f1ea; }
+
+.box { fill: #081412; stroke: #1e3d36; stroke-width: 2; rx: 2px; }
+.box-label { fill: #c8c5bc; }
+
+.knob-face { fill: #1c1e22; }
+.knob-sheen { fill: #2a2d32; }
+.knob-pointer { stroke: #f4f1ea; }
+.knob-track { stroke: #1c1e22; }
+.knob-arc { stroke: #e7ef9a; }
+
+.seg-bg { stroke: #1c1e22; rx: 2px; }
+.tile-border { stroke: #3e6f96; }
+.pill-track { fill: #3a3e44; stroke: #1c1e22; }
+.on .pill-track { fill: #d23b3b; }
+
+/* SP-1200 style faders: black slot, cream index line, dark cap */
+.look-slot { fill: #101114; stroke: #2a2c30; stroke-width: 1; }
+.look-tick { stroke: #d5d2ca; stroke-width: 1.25; }
+.look-fader { fill: #16181c; stroke: #070808; stroke-width: 1; filter: none; }
+.look-ridge { stroke: #3c3e44; stroke-width: 1.4; }
+.look-line { stroke: #f4f1ea; stroke-width: 2; }

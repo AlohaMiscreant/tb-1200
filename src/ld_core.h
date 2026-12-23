@@ -13,29 +13,27 @@
 #include <set>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace ld {
 
-enum { NCAT = 23, NPADS = 16 };
+enum { NCAT = 14, NPADS = 16 };
 
 /* ROLE_ORDER in sample_index.mjs; the index in this table is the category id used everywhere. */
 enum Cat {
-    C_KICK, C_SNARE, C_RIM, C_CLAP, C_HAT, C_CLOSED_HAT, C_OPEN_HAT, C_TOM, C_CONGA, C_PERC, C_CRASH, C_RIDE,
-    C_CYMBAL, C_FX, C_GLITCH, C_VOX, C_BASS, C_SYNTH, C_STAB, C_CHORD, C_LEAD, C_PAD, C_OTHER
+    C_KICK, C_SNARE, C_RIM, C_CLAP, C_HAT, C_CLOSED_HAT, C_OPEN_HAT, C_PERC, C_CRASH, C_RIDE,
+    C_BASS, C_MELODIC, C_BREAKS, C_OTHER
 };
 static const char *const CAT_NAME[NCAT] = {
-    "kick", "snare", "rim", "clap", "hat", "closed_hat", "open_hat", "tom", "conga", "percussion", "crash", "ride",
-    "cymbal", "fx", "glitch", "vox", "bass", "synth", "stab", "chord", "lead", "pad", "other"};
-/* short pill text for the touchscreen (the shadow page used abbreviations too) */
+    "kick", "snare", "rim", "clap", "hat", "closed_hat", "open_hat", "percussion", "crash", "ride",
+    "bass", "melodic", "breaks", "other"};
 static const char *const CAT_SHORT[NCAT] = {
-    "KICK", "SNARE", "RIM", "CLAP", "HAT", "C.HAT", "O.HAT", "TOM", "CONGA", "PERC", "CRASH", "RIDE",
-    "CYM", "FX", "GLITCH", "VOX", "BASS", "SYNTH", "STAB", "CHORD", "LEAD", "PAD", "OTHER"};
-/* pad_colors.mjs DEFAULT_PAD_COLORS (the Akai factory-kit convention), 0xRRGGBB */
+    "KICK", "SNARE", "RIM", "CLAP", "HAT", "C.HAT", "O.HAT", "PERC", "CRASH", "RIDE",
+    "BASS", "MELODIC", "BREAKS", "OTHER"};
 static const uint32_t CAT_COLOR[NCAT] = {
-    0x7f0000, 0x7f7f00, 0x7f7f00, 0x7f7f00, 0x5f3300, 0x5f3300, 0x5f3300, 0x229ed0, 0x229ed0, 0x229ed0, 0x5f3300,
-    0x5f3300, 0x5f3300, 0xee2288, 0xee2288, 0x00007f, 0x007f00, 0xa000ff, 0x50007f, 0xa000ff, 0x50007f, 0xa000ff,
-    0x555555};
+    0x7f0000, 0x7f7f00, 0x7f7f00, 0x7f7f00, 0x5f3300, 0x5f3300, 0x5f3300, 0x229ed0, 0x5f3300,
+    0x5f3300, 0x007f00, 0xa000ff, 0xd06a1e, 0x555555};
 
 /* ---- classifier (sample_classifier.mjs) ----------------------------------------------------------------------- */
 
@@ -43,7 +41,7 @@ struct Alias { const char *name; int cat; };
 /* DEFAULT_CONFIG.role_rules folder_aliases, in role order: the first writer of a normalised alias wins
  * ("shaker" is listed under hat and percussion and resolves to hat). */
 static const Alias ALIASES[] = {
-    {"kick", C_KICK}, {"kicks", C_KICK}, {"kck", C_KICK}, {"bd", C_KICK}, {"bass drum", C_KICK},
+    {"kick", C_KICK}, {"kicks", C_KICK}, {"kck", C_KICK}, {"kd", C_KICK}, {"bd", C_KICK}, {"bass drum", C_KICK},
     {"snare", C_SNARE}, {"snares", C_SNARE}, {"snr", C_SNARE}, {"sd", C_SNARE},
     {"rim", C_RIM}, {"rims", C_RIM}, {"rimshot", C_RIM}, {"rimshots", C_RIM}, {"side stick", C_RIM},
     {"clap", C_CLAP}, {"claps", C_CLAP}, {"clp", C_CLAP}, {"cp", C_CLAP}, {"hand clap", C_CLAP},
@@ -56,34 +54,25 @@ static const Alias ALIASES[] = {
     {"open hat", C_OPEN_HAT}, {"open hats", C_OPEN_HAT}, {"open hihat", C_OPEN_HAT}, {"open hihats", C_OPEN_HAT},
     {"open hh", C_OPEN_HAT}, {"hihat open", C_OPEN_HAT}, {"hh open", C_OPEN_HAT}, {"oh", C_OPEN_HAT},
     {"ohh", C_OPEN_HAT}, {"hh o", C_OPEN_HAT}, {"hat o", C_OPEN_HAT},
-    {"tom", C_TOM}, {"toms", C_TOM}, {"floor", C_TOM}, {"rack", C_TOM}, {"rototom", C_TOM}, {"rototoms", C_TOM},
-    {"timbale", C_TOM}, {"timbales", C_TOM},
-    {"conga", C_CONGA}, {"congas", C_CONGA},
+    {"tom", C_PERC}, {"toms", C_PERC}, {"floor", C_PERC}, {"rack", C_PERC}, {"rototom", C_PERC}, {"rototoms", C_PERC},
+    {"timbale", C_PERC}, {"timbales", C_PERC},
+    {"conga", C_PERC}, {"congas", C_PERC},
     {"percussion", C_PERC}, {"perc", C_PERC}, {"percs", C_PERC}, {"tambourine", C_PERC}, {"tambourines", C_PERC},
     {"tamb", C_PERC}, {"cowbell", C_PERC}, {"cowbells", C_PERC}, {"bongo", C_PERC}, {"bongos", C_PERC},
     {"agogo", C_PERC}, {"woodblock", C_PERC}, {"woodblocks", C_PERC}, {"wood", C_PERC}, {"block", C_PERC},
     {"triangle", C_PERC}, {"triangles", C_PERC}, {"cabasa", C_PERC}, {"maracas", C_PERC}, {"guiro", C_PERC},
     {"guiros", C_PERC}, {"claves", C_PERC}, {"shaker", C_PERC}, {"shakers", C_PERC},
-    {"crash", C_CRASH}, {"crashes", C_CRASH},
+    {"crash", C_CRASH}, {"crashes", C_CRASH}, {"cymbal", C_CRASH}, {"cymbals", C_CRASH}, {"cym", C_CRASH},
     {"ride", C_RIDE}, {"rides", C_RIDE},
-    {"cymbal", C_CYMBAL}, {"cymbals", C_CYMBAL}, {"cym", C_CYMBAL},
-    {"fx", C_FX}, {"sfx", C_FX}, {"effect", C_FX}, {"effects", C_FX}, {"sound fx", C_FX}, {"sound effects", C_FX},
-    {"noise", C_FX}, {"noises", C_FX}, {"foley", C_FX}, {"impact", C_FX}, {"impacts", C_FX}, {"hit", C_FX},
-    {"hits", C_FX}, {"riser", C_FX}, {"risers", C_FX}, {"sweep", C_FX}, {"sweeps", C_FX}, {"transition", C_FX},
-    {"transitions", C_FX},
-    {"glitch", C_GLITCH}, {"glitches", C_GLITCH}, {"glitchy", C_GLITCH}, {"grain", C_GLITCH},
-    {"grains", C_GLITCH}, {"granular", C_GLITCH},
-    {"vox", C_VOX}, {"vocal", C_VOX}, {"vocals", C_VOX}, {"voice", C_VOX}, {"voices", C_VOX}, {"chant", C_VOX},
-    {"chants", C_VOX}, {"choir", C_VOX},
-    {"bass", C_BASS}, {"basses", C_BASS}, {"sub", C_BASS}, {"subs", C_BASS},
-    {"synth", C_SYNTH}, {"synths", C_SYNTH}, {"synthesizer", C_SYNTH}, {"analog", C_SYNTH},
-    {"stab", C_STAB}, {"stabs", C_STAB}, {"chord hit", C_STAB},
-    {"chord", C_CHORD}, {"chords", C_CHORD},
-    {"lead", C_LEAD}, {"leads", C_LEAD}, {"melody", C_LEAD}, {"melodic", C_LEAD}, {"melodies", C_LEAD},
-    {"pad", C_PAD}, {"pads", C_PAD}, {"atmosphere", C_PAD}, {"ambient", C_PAD}, {"texture", C_PAD},
-    {"textures", C_PAD}, {"drone", C_PAD}, {"drones", C_PAD}, {"strings", C_PAD}, {"keys", C_PAD},
-    {"piano", C_PAD}, {"organ", C_PAD}, {"brass", C_PAD},
-    /* "other" has no aliases of its own that matter: buildAliasIndex skips the role entirely. */
+    {"bass", C_BASS}, {"basses", C_BASS}, {"sub", C_BASS}, {"subs", C_BASS}, {"808", C_BASS}, {"808s", C_BASS},
+    {"synth", C_MELODIC}, {"synths", C_MELODIC}, {"synthesizer", C_MELODIC}, {"analog", C_MELODIC},
+    {"stab", C_MELODIC}, {"stabs", C_MELODIC}, {"chord hit", C_MELODIC},
+    {"chord", C_MELODIC}, {"chords", C_MELODIC},
+    {"lead", C_MELODIC}, {"leads", C_MELODIC}, {"melody", C_MELODIC}, {"melodic", C_MELODIC}, {"melodies", C_MELODIC},
+    {"pad", C_MELODIC}, {"pads", C_MELODIC}, {"atmosphere", C_MELODIC}, {"ambient", C_MELODIC}, {"texture", C_MELODIC},
+    {"textures", C_MELODIC}, {"drone", C_MELODIC}, {"drones", C_MELODIC}, {"strings", C_MELODIC}, {"keys", C_MELODIC},
+    {"piano", C_MELODIC}, {"organ", C_MELODIC}, {"brass", C_MELODIC},
+    /* "other" has no aliases of its own: anything that matches nothing lands there, and TYPE = OTHER draws the whole library. */
 };
 
 /* lowercase, trim, drop every space / underscore / hyphen (normalizeToken) */
@@ -138,13 +127,19 @@ public:
     int classify_filename(const std::string &filename) const {
         std::vector<std::string> t = tokenize(filename);
         int n = (int)t.size();
+        int bass808 = 0;
         for (int win = std::min(3, n); win >= 1; win--)
             for (int i = 0; i + win <= n; i++) {
                 std::string j;
                 for (int k = 0; k < win; k++) j += t[i + k];
                 int h = lookup(j);
-                if (h >= 0) return h;
+                if (h < 0) continue;
+                /* 808 is a bass name, but only when the file isn't already something
+                 * more specific: 808_kick stays a kick. */
+                if (j == "808" || j == "808s") { bass808 = 1; continue; }
+                return h;
             }
+        if (bass808) return C_BASS;
         return C_OTHER;
     }
     /* classify(dirComponents, aliasIndex, filename): deepest folder match wins; a filename fallback when the
@@ -214,10 +209,11 @@ struct Rec {
 struct ScanOpts {
     std::vector<std::string> roots;
     bool skip_loops = true;
-    int64_t max_bytes = 0;      /* 0 = no cap */
+    int64_t max_bytes = 2 * 1024 * 1024;   /* 0 = no cap; files over 2 MB are left out */
     bool classify_filenames = true;
     int max_depth = 8;
     size_t max_records = 200000;
+    std::string breaks;            /* every audio file under this folder is a break; the name is not checked */
 };
 struct ScanStats { size_t files = 0, dirs = 0, loops = 0, oversize = 0; };
 
@@ -228,13 +224,26 @@ inline bool has_audio_ext(const std::string &lname) {
     return e == ".wav" || e == ".aif" || e == ".aiff" || e == ".mp3";
 }
 
+inline bool path_under(const std::string &path, std::string root) {
+    while (root.size() > 1 && root[root.size() - 1] == '/') root.erase(root.size() - 1);
+    if (root.empty() || path.size() < root.size()) return false;
+    if (path.compare(0, root.size(), root) != 0) return false;
+    return path.size() == root.size() || path[root.size()] == '/';
+}
+
 /* Depth-first walk of every root. Hidden entries and symlinks are skipped (no loops, no escaping the root),
  * the depth is capped, and `stop` (optional) is polled so a rescan can be abandoned. */
 inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Rec> &out, ScanStats &st,
                          const volatile bool *stop = 0) {
     struct Item { std::string dir; std::vector<std::string> rel; };
-    for (size_t r = 0; r < o.roots.size(); r++) {
-        std::string root = o.roots[r];
+    std::unordered_set<std::string> seen;
+    struct Root { std::string path; bool force_break; };
+    std::vector<Root> roots;
+    for (size_t r = 0; r < o.roots.size(); r++) roots.push_back(Root{o.roots[r], false});
+    if (!o.breaks.empty()) roots.push_back(Root{o.breaks, true});   /* BREAKS is its own folder, not always inside the drum library */
+    for (size_t r = 0; r < roots.size(); r++) {
+        std::string root = roots[r].path;
+        bool force_break = roots[r].force_break;
         while (root.size() > 1 && root[root.size() - 1] == '/') root.erase(root.size() - 1);
         struct stat rs;
         if (root.empty() || stat(root.c_str(), &rs) != 0 || !S_ISDIR(rs.st_mode)) continue;
@@ -262,7 +271,7 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
                 struct stat s;
                 if (lstat(full.c_str(), &s) != 0 || S_ISLNK(s.st_mode)) continue;
                 if (S_ISDIR(s.st_mode)) {
-                    if (names[i].compare(0, 9, "LuckyDip-") == 0 || names[i].compare(0, 14, "PotentialKits-") == 0) continue;   /* exported kits (Lucky Dip's and ours) are not source material */
+                    if (names[i].compare(0, 9, "LuckyDip-") == 0 || names[i].compare(0, 14, "PotentialKits-") == 0 || names[i].compare(0, 8, "BitKits-") == 0 || names[i].compare(0, 8, "TB-1200-") == 0 || names[i].compare(0, 8, "TB 1200-") == 0) continue;   /* exported kits are not source material */
                     if (o.skip_loops && looks_like_loop_dir(names[i])) { st.loops++; continue; }
                     if ((int)it.rel.size() <= o.max_depth) {
                         Item n; n.dir = full; n.rel = it.rel; n.rel.push_back(names[i]);
@@ -275,11 +284,16 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
                 std::string ln = lower(names[i]);
                 if (!has_audio_ext(ln)) continue;
                 if (o.skip_loops && looks_like_loop(names[i])) { st.loops++; continue; }
-                if (o.max_bytes > 0 && (int64_t)s.st_size > o.max_bytes) { st.oversize++; continue; }
+                bool brk = force_break || path_under(full, o.breaks);
+                /* breaks are longer than a one-shot: keep 1 MB through 4 MB, and nothing outside that */
+                if (brk) {
+                    if ((int64_t)s.st_size < 1024 * 1024 || (int64_t)s.st_size > 4 * 1024 * 1024) { st.oversize++; continue; }
+                } else if (o.max_bytes > 0 && (int64_t)s.st_size > o.max_bytes) { st.oversize++; continue; }
                 if (out.size() >= o.max_records) return;
+                if (!seen.insert(full).second) continue;
                 Rec rec;
                 rec.path = full; rec.source = root;
-                rec.cat = cl.classify(it.rel, names[i], o.classify_filenames);
+                rec.cat = brk ? C_BREAKS : cl.classify(it.rel, names[i], o.classify_filenames);
                 out.push_back(rec);
             }
         }
@@ -288,22 +302,26 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
 
 /* ---- kit model + assignment (kit_model.mjs, random_assign.mjs) ------------------------------------------------ */
 
-/* DEFAULT_PAD_LAYOUT: the category union each pad draws from. An empty list is the "other" sentinel:
- * every category with no dedicated slot, plus fx. */
+/* DEFAULT_PAD_LAYOUT: what each pad draws from. A01 is bottom left, rows go up (order=pads).
+ * Top to bottom: Melodic Other Bass Other / Perc Perc Crash Perc / Hat Open Ride Perc / Kick Snare Snare Closed.
+ * A pad whose only entry is OTHER draws from the whole library. */
 static const int8_t PAD_LAYOUT[NPADS][4] = {
     {C_KICK, -1},
     {C_SNARE, -1},
-    {C_RIM, C_SNARE, -1},
-    {C_CLAP, C_PERC, -1},
-    {C_HAT, C_CLOSED_HAT, C_OPEN_HAT, -1},
-    {C_CLOSED_HAT, C_HAT, -1},
-    {C_OPEN_HAT, C_HAT, -1},
+    {C_SNARE, -1},
+    {C_CLOSED_HAT, -1},
+    {C_HAT, -1},
+    {C_OPEN_HAT, -1},
+    {C_RIDE, -1},
     {C_PERC, -1},
-    {C_PERC, C_TOM, C_CONGA, -1},
-    {C_TOM, C_PERC, C_CONGA, -1},
-    {C_RIDE, C_CYMBAL, C_CRASH, -1},
-    {-1}, {-1}, {-1}, {-1},        /* 12-15: the catch-all pools */
-    {C_FX, -1}};
+    {C_PERC, -1},
+    {C_PERC, -1},
+    {C_CRASH, -1},
+    {C_PERC, -1},
+    {C_MELODIC, -1},
+    {C_OTHER, -1},
+    {C_BASS, -1},
+    {C_OTHER, -1}};
 
 /* mulberry32: same seed, same sequence (with the fixed pad order, a kit is repeatable) */
 struct Rng {
@@ -327,11 +345,12 @@ struct Pad {
     float gain = 1.0f;      /* 0..2, 1 = unity */
     /* PotentialKits */
     int pitch = 0;          /* semitones, -12..12 */
-    int decay = 100;        /* 0..100 %: 100 = the whole sample, lower fades it out sooner */
+    int decay = 100;        /* 0..100: coarse end point. 100 plays to the end, lower stops sooner */
+    int start = 0;          /* 0..100: coarse start point, 0 = the beginning of the sample */
     int choke = 0;          /* 0 = none, 1..4: pads in one group cut each other off (closed and open hats) */
 };
 
-/* categories with no dedicated slot (otherPoolCats), plus fx */
+/* categories with no dedicated slot */
 inline std::vector<int> other_pool() {
     bool slotted[NCAT] = {false};
     for (int p = 0; p < NPADS; p++) {
@@ -339,17 +358,26 @@ inline std::vector<int> other_pool() {
         for (int k = 0; PAD_LAYOUT[p][k] >= 0; k++) slotted[PAD_LAYOUT[p][k]] = true;
     }
     std::vector<int> o;
-    for (int c = 0; c < NCAT; c++) if (!slotted[c]) o.push_back(c);
-    if (std::find(o.begin(), o.end(), (int)C_FX) == o.end()) o.push_back(C_FX);
+    for (int c = 0; c < NCAT; c++) if (!slotted[c] && c != C_BREAKS) o.push_back(c);
     return o;
 }
 inline std::vector<int> pool_cats(int pad, uint32_t override_mask) {
     std::vector<int> c;
+    /* TYPE = OTHER is the catch-all: any file in the library, drum or not. */
+    if (override_mask == (1u << C_OTHER)) {
+        for (int k = 0; k < NCAT; k++) c.push_back(k);
+        return c;
+    }
     if (override_mask & ((1u << NCAT) - 1)) {
         for (int k = 0; k < NCAT; k++) if (override_mask & (1u << k)) c.push_back(k);
         return c;
     }
     if (PAD_LAYOUT[pad][0] < 0) return other_pool();
+    /* OTHER on the default grid is the catch-all: any file in the library. */
+    if (PAD_LAYOUT[pad][0] == C_OTHER && PAD_LAYOUT[pad][1] < 0) {
+        for (int k = 0; k < NCAT; k++) c.push_back(k);
+        return c;
+    }
     for (int k = 0; PAD_LAYOUT[pad][k] >= 0; k++) c.push_back(PAD_LAYOUT[pad][k]);
     return c;
 }
@@ -424,6 +452,52 @@ inline int resolve_one(const Pad &pad, const std::vector<int> &cats, const Libra
     return weighted[(size_t)(rng.next() * weighted.size())];
 }
 
+/* AUTO only: the slot's own type first, then a close family (open hat -> any hat, bass -> kick),
+ * then any drum, then the whole library. An explicit TYPE is left empty when that type is missing. */
+inline void push_cat(std::vector<int> &v, int c) {
+    for (size_t i = 0; i < v.size(); i++) if (v[i] == c) return;
+    v.push_back(c);
+}
+inline std::vector<int> widen_cats(const std::vector<int> &primary) {
+    std::vector<int> o = primary;
+    for (size_t i = 0; i < primary.size(); i++) {
+        int c = primary[i];
+        if (c == C_HAT || c == C_CLOSED_HAT || c == C_OPEN_HAT || c == C_CRASH || c == C_RIDE) {
+            push_cat(o, C_CLOSED_HAT); push_cat(o, C_OPEN_HAT); push_cat(o, C_HAT);
+            push_cat(o, C_CRASH); push_cat(o, C_RIDE);
+        } else if (c == C_SNARE || c == C_RIM || c == C_CLAP) {
+            push_cat(o, C_SNARE); push_cat(o, C_RIM); push_cat(o, C_CLAP);
+        } else if (c == C_KICK || c == C_BASS) {
+            push_cat(o, C_KICK); push_cat(o, C_BASS);
+        } else if (c == C_PERC) {
+            push_cat(o, C_PERC); push_cat(o, C_CLAP); push_cat(o, C_RIM);
+            push_cat(o, C_CLOSED_HAT); push_cat(o, C_HAT);
+        } else if (c == C_MELODIC) {
+            push_cat(o, C_MELODIC); push_cat(o, C_BASS); push_cat(o, C_OTHER);
+        }
+    }
+    return o;
+}
+inline std::vector<int> all_cats(bool with_breaks) {
+    std::vector<int> o;
+    for (int k = 0; k < NCAT; k++) if (with_breaks || k != C_BREAKS) o.push_back(k);
+    return o;
+}
+inline int resolve_pad(const Pad &pad, int index, const Library &lib, Rng &rng, const Picks &pk,
+                       bool prevent_dup, bool *relaxed) {
+    std::vector<int> cats = pool_cats(index, pad.pool);
+    int r = resolve_one(pad, cats, lib, rng, pk, prevent_dup, relaxed);
+    if (r >= 0 || pad.pool) return r;
+    std::vector<int> wide = widen_cats(cats);
+    if (wide.size() != cats.size()) {
+        r = resolve_one(pad, wide, lib, rng, pk, prevent_dup, relaxed);
+        if (r >= 0) return r;
+    }
+    r = resolve_one(pad, all_cats(false), lib, rng, pk, prevent_dup, relaxed);
+    if (r >= 0) return r;
+    return resolve_one(pad, all_cats(true), lib, rng, pk, prevent_dup, relaxed);
+}
+
 struct AssignResult { int unresolved = 0, relaxed = 0; std::vector<int> changed; };
 
 /* assignKit: every unlocked pad in ascending order. Locked samples count as used. */
@@ -436,7 +510,7 @@ inline AssignResult assign_kit(Pad pads[NPADS], const Library &lib, uint32_t see
         Pad &p = pads[i];
         if (p.locked) continue;
         bool rel = false;
-        int r = resolve_one(p, pool_cats(i, p.pool), lib, rng, pk, prevent_dup, &rel);
+        int r = resolve_pad(p, i, lib, rng, pk, prevent_dup, &rel);
         if (r < 0) { res.unresolved++; continue; }
         std::string prev = p.has ? p.sample.path : std::string();
         p.has = true; p.sample.path = lib.recs[r].path; p.sample.cat = lib.recs[r].cat;
@@ -454,7 +528,7 @@ inline bool reroll_pad(Pad pads[NPADS], int i, const Library &lib, uint32_t seed
     Picks pk(lib);
     for (int j = 0; j < NPADS; j++) if (j != i && pads[j].has) { int k = lib.find(pads[j].sample.path); if (k >= 0) pk.used[k] = 1; }
     bool rel;
-    int r = resolve_one(pads[i], pool_cats(i, pads[i].pool), lib, rng, pk, prevent_dup, &rel);
+    int r = resolve_pad(pads[i], i, lib, rng, pk, prevent_dup, &rel);
     if (r < 0) return false;
     bool changed = !pads[i].has || pads[i].sample.path != lib.recs[r].path;
     pads[i].has = true; pads[i].sample.path = lib.recs[r].path; pads[i].sample.cat = lib.recs[r].cat;

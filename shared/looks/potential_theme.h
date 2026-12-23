@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #define PT_LOOKS 5
 #define PT_GUARD_MS 3000
@@ -57,6 +58,7 @@ static int pt_copy(const char *src, const char *dst) {
     while ((n = fread(buf, 1, sizeof buf, in)) > 0)
         if (fwrite(buf, 1, n, out) != n) { ok = 0; break; }
     if (ferror(in)) ok = 0;
+    if (ok) { fflush(out); if (fsync(fileno(out)) != 0) ok = 0; }
     fclose(in);
     if (fclose(out) != 0) ok = 0;
     if (ok && rename(tmp, dst) != 0) ok = 0;
@@ -96,6 +98,8 @@ static int pt_theme_apply(pt_theme_t *t, int idx) {
         FILE *f = fopen(src, "w");
         if (f) {
             int w = fprintf(f, "%s\n", PT_LOOK_DIR[idx]);
+            fflush(f);
+            fsync(fileno(f));
             if (fclose(f) == 0 && w > 0) rename(src, dst); else remove(src);
         }
         t->look = idx;

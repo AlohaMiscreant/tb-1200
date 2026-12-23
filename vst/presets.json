@@ -1,0 +1,7 @@
+{
+  "presets": [
+    {"name": "33 RPM", "values": {"sp_speed": "33RPM"}},
+    {"name": "45 RPM", "values": {"sp_speed": "45RPM to 33RPM"}},
+    {"name": "78 RPM", "values": {"sp_speed": "78RPM to 33RPM"}}
+  ]
+}

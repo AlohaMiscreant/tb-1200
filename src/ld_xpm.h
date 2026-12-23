@@ -50,7 +50,17 @@ inline std::string file_ext(const std::string &p) {       /* lower-case ".wav" e
     return lower(p.substr(d));
 }
 
-/* the file's basename, no extension, filesystem/XML-safe (spaces and parens kept), capped at 42 */
+/* SAMPLES TO KIT: a plain name from the sound, numbered when a kit has more than one of that type. */
+inline std::string generic_sample_name(int cat, int n) {
+    static const char *const LABEL[NCAT] = {
+        "KICK", "SNARE", "RIM", "CLAP", "HAT", "CLOSED HAT", "OPEN HAT", "PERC",
+        "CRASH", "RIDE", "BASS", "MELODIC", "BREAKS", "OTHER"};
+    if (cat < 0 || cat >= NCAT) cat = C_OTHER;
+    char buf[48];
+    if (cat == C_BREAKS) { snprintf(buf, sizeof buf, "BREAK %02d", n); return buf; }
+    snprintf(buf, sizeof buf, "%s %d", LABEL[cat], n);
+    return buf;
+}
 inline std::string mpc_sample_name(const std::string &path) {
     std::string b = base_name(path);
     size_t d = b.find_last_of('.');
@@ -130,15 +140,21 @@ inline std::string instrument_block(int n, const std::string &name, uint32_t sli
 
 /* -> the .xpm text; `manifest` lists the used pads (a name clash gets the pad number appended) */
 inline std::string build_xpm(const std::string &kit_name, const Pad pads[NPADS], std::vector<XpmEntry> &manifest,
-                             std::vector<std::string> &warnings, const std::vector<int16_t> *const *rendered = 0) {
+                             std::vector<std::string> &warnings, const std::vector<int16_t> *const *rendered = 0, int tune_add = 0,
+                             bool generic = false) {
     std::set<std::string> seen;
+    int of_type[NCAT] = {0};
     std::string instrs, nm;
     for (int n = 1; n <= XPM_INSTRUMENTS; n++) {
         std::string sn;
         uint32_t se = 0;
         if (n <= NPADS && pads[n - 1].has) {
             const std::string &src = pads[n - 1].sample.path;
-            sn = mpc_sample_name(src);
+            if (generic) {
+                int c = pads[n - 1].sample.cat;
+                if (c < 0 || c >= NCAT) c = C_OTHER;
+                sn = generic_sample_name(c, ++of_type[c]);
+            } else sn = mpc_sample_name(src);
             if (seen.count(sn)) { char t[16]; snprintf(t, sizeof t, " %d", n); sn = (sn + t).substr(0, XPM_NAME_MAX); }
             seen.insert(sn);
             XpmEntry e;
@@ -153,7 +169,7 @@ inline std::string build_xpm(const std::string &kit_name, const Pad pads[NPADS],
         int tune = 0, mg = 0;
         if (n <= NPADS && pads[n - 1].has) {
             mg = pads[n - 1].choke;
-            if (!(rendered && rendered[n - 1])) tune = pads[n - 1].pitch;   /* written as heard: the pitch is in the file */
+            if (!(rendered && rendered[n - 1])) tune = pads[n - 1].pitch + tune_add;   /* linked: program tune is pad TUNE plus the kit PITCH */
         }
         instrs += instrument_block(n, sn, se, tune, mg);
     }
@@ -227,12 +243,12 @@ struct ExportResult { bool ok = false; std::string path, error; int pads = 0, ga
 /* exportXpm: <dir>/<name>/<name>.xpm + each sample copied beside it (named to match <SampleName>) + MANIFEST.txt.
  * Samples are byte-exact copies; the MPC loads "<SampleName>.wav" from the .xpm's own folder. */
 inline ExportResult export_xpm(const std::string &dir, const std::string &name_in, const Pad pads[NPADS], bool link = false,
-                               const std::vector<int16_t> *const *rendered = 0) {
+                               const std::vector<int16_t> *const *rendered = 0, int tune_add = 0) {
     ExportResult r;
     std::string name = name_in;
     for (size_t i = 0; i < name.size(); i++) if (name[i] == '/' || name[i] == '\\') name[i] = '_';
     std::vector<XpmEntry> man;
-    std::string text = build_xpm(name, pads, man, r.warnings, rendered);
+    std::string text = build_xpm(name, pads, man, r.warnings, rendered, tune_add, !link);
     r.pads = (int)man.size();
     if (man.empty()) { r.error = "kit has no assigned pads"; return r; }
     std::string d = dir + "/" + name;

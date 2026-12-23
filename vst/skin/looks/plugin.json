@@ -1,9 +1,10 @@
 {
- "name": "PotentialKits",
+ "name": "BitKits",
+ "manual": false,
  "accent": {
-  "print": "a87c00",
-  "rack": "ffc933",
-  "block": "f2bd2b",
-  "vintage": "a87c00"
+  "print": "3e6f96",
+  "rack": "3e6f96",
+  "block": "3e6f96",
+  "vintage": "3e6f96"
  }
 }
