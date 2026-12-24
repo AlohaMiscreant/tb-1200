@@ -8,5 +8,6 @@
   "summary": "A 16-pad kit from your own samples, with 12-bit, 22.4 kHz grit and 33, 45, and 78.",
   "style": "sampler-rompler",
   "tags": ["drums", "kits", "lo-fi", "vintage-sampler", "12-bit", "sampling", "hip-hop", "emu"],
+  "screenshot": "https://raw.githubusercontent.com/AlohaMiscreant/tb-1200/4b3704ec84088306d96bce8e8728aafc9f569ccc/docs/screenshot.png",
   "asset_pattern": "*-mpc-armv7.zip"
 }
