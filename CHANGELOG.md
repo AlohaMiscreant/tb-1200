@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1
+
+- The installer is rebuilt with the current Open MPC kit. On a Live III it finds `VST2 Plugins` instead of assuming `/sdcard/Synths`. It also refuses firmware older than 3.10.1 before it changes anything.
+- The MIT licence and the third-party notice travel inside the zip.
+- The sound, the pads, and saved kits are the same as 1.0.0.
+
 ## TB 1200 1.0.0
 
 TB 1200 TURBO is its own plugin, built on this fork. It is not a new version of PotentialKits. The notes below are that earlier plugin.

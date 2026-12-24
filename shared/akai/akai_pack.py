@@ -106,7 +106,7 @@ the new look shows the next time the plugin is loaded. The drive must not be rea
 Using the community plugin set-up (Open MPC) instead? Use the "-mpc-armv7.zip" download, not this one.
 Install it only one way, or {plug} will show up twice.
 
-Free and open source (MIT) by PotentialBreaks.
+Free and open source (MIT) by AlohaMiscreant.
 """
 os.makedirs(a.out, exist_ok=True)
 out = os.path.join(a.out, f"{plug}-{ver}-akai-vst2.zip")

@@ -4,7 +4,7 @@ A 16-pad kit from your own samples, with the grit of an old 12-bit drum machine.
 
 ![TB 1200 main page](docs/images/tb1200-main.png)
 
-*Instrument plugin · MPC OS 3.10.1 or newer · Gen1 and Gen2 · v1.0.0*
+*Instrument plugin · MPC OS 3.10.1 or newer · Gen1 and Gen2 · v1.0.1*
 
 Press **NEW KIT** and it fills the pads from a folder of drum hits. Turn on **ALL BREAKS** and the next kit comes from a folder of breaks, all in one choke group. Playback and exported kits are 12-bit at 22.4 kHz. **33** plays through a 4-pole ladder. **45** and **78** skip the filter, sample faster, then slow back, so the pitch stays and the highs fold in.
 
@@ -39,7 +39,7 @@ Hits are kept up to 2 MB and sorted by folder and file name. Breaks are anything
 
 ## Open MPC
 
-Listing it on [open-mpc.github.io](https://open-mpc.github.io/) needs a public GitHub repo and a release built by that workflow. The catalog entry is [open-mpc.json](open-mpc.json). `tested.json` records v1.0.0 on an MPC Live III (Gen2), MPC OS 3.11.0. The 32-bit build is not tested yet.
+Listing it on [open-mpc.github.io](https://open-mpc.github.io/) needs a public GitHub repo and a release built by that workflow. The catalog entry is [open-mpc.json](open-mpc.json). `tested.json` records v1.0.0 on an MPC Live III (Gen2), MPC OS 3.11.0. v1.0.1 changes the installer and the licence file only. The 32-bit build is not tested yet.
 
 Do not push this tree to `PotentialBreakfast/mpc-vst-potentialkits`. That remote is the plugin this was forked from.
 
