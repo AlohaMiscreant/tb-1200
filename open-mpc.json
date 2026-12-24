@@ -2,7 +2,7 @@
   "id": "tb1200",
   "name": "TB 1200",
   "author": "AlohaMiscreant",
-  "repo": "OWNER/tb-1200",
+  "repo": "AlohaMiscreant/tb-1200",
   "kind": "instrument",
   "license": "MIT",
   "summary": "A 16-pad kit from your own samples, with 12-bit, 22.4 kHz grit and 33, 45, and 78.",

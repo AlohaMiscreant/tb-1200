@@ -6,7 +6,7 @@ It's built with the [Open MPC kit](https://github.com/open-mpc/mpc-vst-plugins),
 
 ```
 git clone https://github.com/open-mpc/mpc-vst-plugins
-git clone https://github.com/OWNER/tb-1200
+git clone https://github.com/AlohaMiscreant/tb-1200
 cd mpc-vst-plugins && git checkout <KIT_REF from release.yml> && git apply ../tb-1200/shared/mpc-vst-plugins-label-fit.patch && cd ..
 K=$PWD/mpc-vst-plugins; P=$PWD/tb-1200; cd $P
 
