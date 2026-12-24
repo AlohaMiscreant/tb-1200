@@ -39,7 +39,7 @@ Hits are kept up to 2 MB and sorted by folder and file name. Breaks are anything
 
 ## Open MPC
 
-Listing it on [open-mpc.github.io](https://open-mpc.github.io/) needs a public GitHub repo and a release built by that workflow. The catalog entry to send them is [open-mpc.json](open-mpc.json). Fill in `repo` with `owner/name` before the pull request. `tested.json` is empty on purpose: the old PotentialKits hardware notes do not belong to this plugin, so it will not get a Verified badge until this build is tested and written down.
+Listing it on [open-mpc.github.io](https://open-mpc.github.io/) needs a public GitHub repo and a release built by that workflow. The catalog entry is [open-mpc.json](open-mpc.json). `tested.json` records v1.0.0 on an MPC Live III (Gen2), MPC OS 3.11.0. The 32-bit build is not tested yet.
 
 Do not push this tree to `PotentialBreakfast/mpc-vst-potentialkits`. That remote is the plugin this was forked from.
 
