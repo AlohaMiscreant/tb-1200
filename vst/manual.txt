@@ -3,7 +3,7 @@
 Reaches into your sample folders and pulls out 16 sounds for the pads: a kick, a snare, hats and so on, plus a few surprises. Lock what you like, roll the rest, then save it. Playback and exported kits run through a 12-bit, 22.4 kHz colour (SETUP page): a soft clip, a 4-pole low-pass on 33, and the same grit when a pad is tuned.
 
 - Load it as a plugin instrument (a plugin program). It does not search the card on its own.
-- On SETUP, set DRUM LIBRARY to one folder and BREAKS to another, then press RESCAN. The drum folder is sorted by name. A break is any file in the BREAKS folder between 1 MB and 4 MB. Shorter and longer files there are left out.
+- On SETUP, set DRUM LIBRARY and BREAKS. Each row has two boxes, and each box is its own folder. Press RESCAN. The drum folders are sorted by name. A break is any file in a BREAKS folder between 1 MB and 4 MB. Shorter and longer files there are left out.
 - Tap EXPORT KIT, NEW KIT or CLEAR PADS on the TB 1200 page. CLEAR PADS empties every unlocked pad.
 - Play the pads, or tap a tile on the KIT page to hear it.
 

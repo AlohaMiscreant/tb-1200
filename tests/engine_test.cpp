@@ -52,8 +52,8 @@ int main() {
     void *bare = E->create((root + "/bare").c_str());
     CHECK(wait_for(bare, "status", "STANDBY"), "no folder is scanned until one is chosen: \"%s\"", get(bare, "status").c_str());
     CHECK(get(bare, "lib_info") == "STANDBY" && get(bare, "src_loc_name") == "NOT SET" && get(bare, "src2_loc_name") == "NOT SET"
-          && get(bare, "exp_loc_name") == "NOT SET" && get(bare, "src_sub_name").empty() && get(bare, "src2_sub_name").empty(),
-          "empty folders say NOT SET, subfolders stay blank (%s / %s)", get(bare, "src_loc_name").c_str(), get(bare, "exp_loc_name").c_str());
+          && get(bare, "exp_loc_name") == "NOT SET" && get(bare, "src_sub_name") == "NOT SET" && get(bare, "src2_sub_name") == "NOT SET",
+          "every library box says NOT SET until one is chosen (%s / %s)", get(bare, "src_sub_name").c_str(), get(bare, "src2_sub_name").c_str());
     E->destroy(bare);
 
     void *h = E->create(plug.c_str());
@@ -129,6 +129,7 @@ int main() {
     CHECK(get(h, "export_name").compare(0, 7, "TB 1200") == 0, "export name %s", get(h, "export_name").c_str());
     std::vector<uint8_t> xb;
     CHECK(ld::read_file(root + "/kits/" + get(h, "export_name") + "/" + get(h, "export_name") + ".xpm", xb), "xpm written");
+    { std::vector<uint8_t> gone; CHECK(!ld::read_file(root + "/kits/" + get(h, "export_name") + "/MANIFEST.txt", gone), "export does not write MANIFEST.txt"); }
 
     /* settings: the folder in tb1200.conf is shown and scanned; a project can point at a narrower one */
     CHECK(get(h, "src_loc_name").find("lib") != std::string::npos && get(h, "lib_info") == "Library: 15 Samples Loaded", "conf folder is shown: %s / %s", get(h, "src_loc_name").c_str(), get(h, "lib_info").c_str());
@@ -150,6 +151,20 @@ int main() {
     CHECK(ld::read_file(root + "/chosen/" + get(h3, "export_name") + "/" + get(h3, "export_name") + ".xpm", xb3), "xpm landed in the chosen export folder");
     trig(h3, "src_loc_next");
     CHECK(get(h3, "status").compare(0, 6, "Source") == 0, "stepping the source says to rescan: \"%s\"", get(h3, "status").c_str());
+    /* the second box is another library, not a folder inside the first */
+    {
+        std::string lib2 = root + "/lib2";
+        ld::make_dirs(lib2 + "/Snares");
+        ld::write_text(lib2 + "/Snares/s1.wav", wav(5000, 8000));
+        CHECK(get(h, "src_sub_name") == "NOT SET", "the second drum library starts unset (%s)", get(h, "src_sub_name").c_str());
+        void *h4 = E->create(plug.c_str());
+        E->set_param(h4, "state", ("LD1\nsrc=" + lib + "\nsrcb=" + lib2 + "\n").c_str());
+        CHECK(wait_for(h4, "status", "Library: 16"), "both drum libraries are scanned: \"%s\"", get(h4, "status").c_str());
+        CHECK(get(h4, "src_sub_name").find("lib2") != std::string::npos, "second box names the second library (%s)", get(h4, "src_sub_name").c_str());
+        std::string back = get(h4, "state");
+        CHECK(back.find("\nsrcb=" + lib2 + "\n") != std::string::npos, "the second library is saved");
+        E->destroy(h4);
+    }
     /* follow stays on: playing a pad always selects it */
     {
         CHECK(get(h3, "follow") == "1", "follow is on");
@@ -278,12 +293,9 @@ int main() {
             std::vector<uint8_t> xb2; ld::read_file(x, xb2);
             std::string xs(xb2.begin(), xb2.end());
             CHECK(xs.find("<MuteGroup>2</MuteGroup>") != std::string::npos, "choke 2 -> MuteGroup 2 in the program");
-            std::vector<uint8_t> mf; ld::read_file(root + "/kits/" + nm + "/MANIFEST.txt", mf);
-            std::string ms(mf.begin(), mf.end());
-            CHECK(ms.find("[as heard") != std::string::npos, "pad 1 written as heard");
-            size_t a = ms.find('\t');
-            std::string first = ms.substr(ms.find("\n\n") + 2); first = first.substr(0, first.find('\t'));
-            ld::Pcm pc; CHECK(ld::decode(root + "/kits/" + nm + "/" + first, pc) && pc.frames() >= 3900 && pc.frames() <= 4100, "the as-heard WAV is an octave up: %u frames", (unsigned)pc.frames()); (void)a;
+            std::vector<uint8_t> mf;
+            CHECK(!ld::read_file(root + "/kits/" + nm + "/MANIFEST.txt", mf), "a pitched export still writes no MANIFEST.txt");
+            ld::Pcm pc; CHECK(ld::decode(root + "/kits/" + nm + "/KICK 1.wav", pc) && pc.frames() >= 3900 && pc.frames() <= 4100, "the as-heard WAV is an octave up: %u frames", (unsigned)pc.frames());
         }
         /* a pitched pad is written as heard even if link mode is requested */
         E->set_param(k, "export_mode", "1");

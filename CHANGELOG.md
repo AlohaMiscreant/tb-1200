@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Saving a kit no longer writes a MANIFEST.txt next to the program.
+- On SETUP, the second box on DRUM LIBRARY and on BREAKS is another library, chosen the same way as the first. It is not a folder inside the first one.
+
 ## 1.0.1
 
 - The installer is rebuilt with the current Open MPC kit. On a Live III it finds `VST2 Plugins` instead of assuming `/sdcard/Synths`. It also refuses firmware older than 3.10.1 before it changes anything.

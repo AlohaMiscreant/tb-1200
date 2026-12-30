@@ -4,7 +4,7 @@ A 16-pad kit from your own samples, with the grit of an old 12-bit drum machine.
 
 ![TB 1200 main page](docs/images/tb1200-main.png)
 
-*Instrument plugin · MPC OS 3.10.1 or newer · Gen1 and Gen2 · v1.0.1*
+*Instrument plugin · MPC OS 3.10.1 or newer · Gen1 and Gen2 · v1.0.2*
 
 Press **NEW KIT** and it fills the pads from a folder of drum hits. Turn on **ALL BREAKS** and the next kit comes from a folder of breaks, all in one choke group. Playback and exported kits are 12-bit at 22.4 kHz. **33** plays through a 4-pole ladder. **45** and **78** skip the filter, sample faster, then slow back, so the pitch stays and the highs fold in.
 
@@ -29,7 +29,7 @@ The operations guide is [MANUAL.txt](MANUAL.txt). It also ships inside the plugi
 | **TB 1200** | Status, **NEW KIT**, **CLEAR PADS**, **PAD LOCK**, **PAD ROLL**, **EXPORT KIT**, the 16 pads, sample type, **GAIN**, **TUNE**, **START**, **END**, **PITCH**, and choke groups **OFF / 1 / 2 / 3 / 4** |
 | **SETUP** | **DRUM LIBRARY**, **BREAKS**, **SAVE LOCATION**, status, **33 / 45 / 78**, and the same kit keys plus **ALL BREAKS**, **RUN STOP**, and **RESCAN SAMPLES** |
 
-Hits are kept up to 2 MB and sorted by folder and file name. Breaks are anything in the breaks folder between 1 MB and 4 MB. A file or folder with "loop" in the name is skipped. An empty folder reads **NOT SET**.
+Hits are kept up to 2 MB and sorted by folder and file name. DRUM LIBRARY and BREAKS each have a second box, and that box is another folder, not one inside the first. Breaks are anything in those folders between 1 MB and 4 MB. A file or folder with "loop" in the name is skipped. An empty box reads **NOT SET**.
 
 **EXPORT KIT** writes an `.xpm` and a copy of the 16 samples. Drums are named by type (`KICK 1`, `SNARE 1`). A breaks kit is `BREAK 01`, `BREAK 02`, and so on.
 

@@ -71,12 +71,12 @@ SETUP PAGE
 
 DIRECTORIES
 
-- DRUM LIBRARY. The folder of drum one-shots.
-- BREAKS. The folder the breaks are pulled from.
+- DRUM LIBRARY. Two folders of drum one-shots. Each box is its own library, chosen the same way.
+- BREAKS. Two folders of breaks. Each box is its own library, chosen the same way.
 - SAVE LOCATION. Where the XPM and the kit's samples are saved.
 - SYSTEM STATUS. The current status, and how many samples loaded.
 
-A subfolder list stays blank until the folder above it is set. An empty choice reads NOT SET.
+An empty choice reads NOT SET.
 
 KEYS
 
@@ -114,11 +114,11 @@ Put the loops and breaks in Drum Breaks. Breaks are not sorted by name. TB 1200 
 
 Step 3. Assign your drum library
 
-On SETUP, set DRUM LIBRARY to the hits folder. If the hits are in a subfolder, pick that next.
+On SETUP, set the first DRUM LIBRARY box to the hits folder. The box beside it is a second hits folder, if you have one. It is another library, not a folder inside the first.
 
 Step 4. Assign your breakbeat library
 
-Set BREAKS to the breaks folder, and a subfolder if you need one.
+Set BREAKS the same way. The first box is one breaks folder. The box beside it is a second breaks folder, if you have one.
 
 Step 5. Choose a save location
 

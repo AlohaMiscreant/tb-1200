@@ -214,6 +214,7 @@ struct ScanOpts {
     int max_depth = 8;
     size_t max_records = 200000;
     std::string breaks;            /* every audio file under this folder is a break; the name is not checked */
+    std::string breaks2;           /* a second breaks folder, chosen the same way as the first */
 };
 struct ScanStats { size_t files = 0, dirs = 0, loops = 0, oversize = 0; };
 
@@ -240,7 +241,8 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
     struct Root { std::string path; bool force_break; };
     std::vector<Root> roots;
     for (size_t r = 0; r < o.roots.size(); r++) roots.push_back(Root{o.roots[r], false});
-    if (!o.breaks.empty()) roots.push_back(Root{o.breaks, true});   /* BREAKS is its own folder, not always inside the drum library */
+    if (!o.breaks.empty()) roots.push_back(Root{o.breaks, true});
+    if (!o.breaks2.empty() && o.breaks2 != o.breaks) roots.push_back(Root{o.breaks2, true});
     for (size_t r = 0; r < roots.size(); r++) {
         std::string root = roots[r].path;
         bool force_break = roots[r].force_break;
@@ -284,7 +286,7 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
                 std::string ln = lower(names[i]);
                 if (!has_audio_ext(ln)) continue;
                 if (o.skip_loops && looks_like_loop(names[i])) { st.loops++; continue; }
-                bool brk = force_break || path_under(full, o.breaks);
+                bool brk = force_break || path_under(full, o.breaks) || path_under(full, o.breaks2);
                 /* breaks are longer than a one-shot: keep 1 MB through 4 MB, and nothing outside that */
                 if (brk) {
                     if ((int64_t)s.st_size < 1024 * 1024 || (int64_t)s.st_size > 4 * 1024 * 1024) { st.oversize++; continue; }

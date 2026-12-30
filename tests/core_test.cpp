@@ -79,6 +79,14 @@ int main() {
     CHECK(lib.recs.size() == 10, "scan found %zu samples (want 10: no loops, loop folders, hidden or non-audio)", lib.recs.size());
     CHECK(st.loops == 4, "loops skipped: %zu (Loop 120 bpm, PercLp 11, Perc Lp 02, the Clips & Loops folder)", st.loops);
     CHECK(lib.by_cat[C_KICK].size() == 2 && lib.by_cat[C_CLOSED_HAT].size() == 1, "classified by folder");
+    wr(root + "/BrkA/a.wav", std::string(1100 * 1024, 'x'));
+    wr(root + "/BrkB/b.wav", std::string(1100 * 1024, 'y'));
+    wr(root + "/BrkB/tiny.wav", wav);
+    ScanOpts sb; sb.breaks = root + "/BrkA"; sb.breaks2 = root + "/BrkB";
+    Library bl; ScanStats bst;
+    scan_library(sb, cl, bl.recs, bst);
+    bl.rebuild();
+    CHECK(bl.by_cat[C_BREAKS].size() == 2, "both breaks folders are used, short files are not: %zu", bl.by_cat[C_BREAKS].size());
 
     Pad pads[NPADS];
     AssignResult r = assign_kit(pads, lib, 1234);
@@ -131,7 +139,7 @@ int main() {
     CHECK(x.find("\r\n") != std::string::npos, "CRLF line endings");
     CHECK(x.find("&quot;Type&quot;: {\r\n") == std::string::npos && x.find("&quot;Type&quot;: {\n            &quot;value0&quot;: 2") != std::string::npos, "program Type untouched by pad colours");
     CHECK(x.find("&quot;value0&quot;: 8323072") != std::string::npos, "pad 1 (kick) coloured 7f0000");
-    std::vector<uint8_t> man; CHECK(read_file(root + "/out/Test Kit/MANIFEST.txt", man), "MANIFEST.txt written");
+    std::vector<uint8_t> man; CHECK(!read_file(root + "/out/Test Kit/MANIFEST.txt", man), "export does not write MANIFEST.txt");
     CHECK(x.find("<SampleName>KICK 1</SampleName>") != std::string::npos && x.find("<SampleName>SNARE 1</SampleName>") != std::string::npos, "copied kit names samples by type");
     CHECK(read_file(root + "/out/Test Kit/KICK 1.wav", xb), "generic wav written");
     CHECK(generic_sample_name(C_BREAKS, 1) == "BREAK 01" && generic_sample_name(C_BREAKS, 12) == "BREAK 12", "break files are BREAK 01, BREAK 02");

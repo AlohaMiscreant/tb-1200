@@ -219,8 +219,9 @@ Config load_config(const std::string &data_dir) {
             size_t eq = line_s.find('=');
             if (eq == std::string::npos) continue;
             std::string k = trim(line_s.substr(0, eq)), v = trim(line_s.substr(eq + 1));
-            if (k == "root" && !v.empty() && c.scan.roots.empty()) c.scan.roots.push_back(v);
-            else if (k == "breaks") c.scan.breaks = v;
+            if (k == "root" && !v.empty() && c.scan.roots.size() < 2 && (c.scan.roots.empty() || c.scan.roots[0] != v)) c.scan.roots.push_back(v);
+            else if (k == "breaks" && c.scan.breaks.empty()) c.scan.breaks = v;
+            else if ((k == "breaks" || k == "breaks2") && !v.empty()) c.scan.breaks2 = v;
             else if (k == "export_dir" && !v.empty()) { c.export_dir = v; picked = true; }
         }
         fclose(f);
@@ -237,7 +238,7 @@ Config load_config(const std::string &data_dir) {
 std::string roots_signature(const ScanOpts &o) {
     std::string s;
     for (size_t i = 0; i < o.roots.size(); i++) s += o.roots[i] + "|";
-    s += "b" + o.breaks + "|w1-4|";
+    s += "b" + o.breaks + "|b2" + o.breaks2 + "|w1-4|";
     s += o.skip_loops ? "L2" : "L0";
     s += "m" + std::to_string((long long)o.max_bytes) + (o.classify_filenames ? "c1" : "c0");
     return s;
@@ -308,16 +309,21 @@ std::string short_name(const std::string &path, size_t max) {
 const int SIZE_MB[] = {0, 1, 2, 5, 10, 20};
 const int NSIZES = 6;
 
-/* A folder choice in two levels: a location (0 = "Default (auto)", then the folders directly under each card) and,
- * inside it, one subfolder (0 = the whole location), so a long list of packs is never one flat stepper. */
+/* A folder choice: a location (0 = not set, then the folders directly under each card).
+ * Drum library and breaks also keep a second location, loc2, chosen from that same list.
+ * Save location still has one subfolder inside the chosen folder (0 = the whole location). */
 struct FolderSel {
     std::vector<std::string> locs;                 /* [0] = "" */
-    std::vector<std::vector<std::string> > subs;   /* subs[i][0] = "" (whole location) */
-    int loc = 0, sub = 0;
+    std::vector<std::vector<std::string> > subs;   /* subs[i][0] = "" (whole location); save location only */
+    int loc = 0, sub = 0, loc2 = 0;
     FolderSel() { locs.assign(1, std::string()); subs.assign(1, std::vector<std::string>(1, std::string())); }
     std::string path() const {
-        if (loc <= 0) return std::string();
-        return sub > 0 ? subs[loc][sub] : locs[loc];
+        if (loc <= 0 || loc >= (int)locs.size()) return std::string();
+        return sub > 0 && sub < (int)subs[loc].size() ? subs[loc][sub] : locs[loc];
+    }
+    std::string path2() const {
+        if (loc2 <= 0 || loc2 >= (int)locs.size()) return std::string();
+        return locs[loc2];
     }
     void set_path(const std::string &p) {
         loc = sub = 0;
@@ -333,10 +339,18 @@ struct FolderSel {
                 return;
             }
         }
-        locs.push_back(p); subs.push_back(std::vector<std::string>(1, std::string()));   /* a path from potentialkits.conf, not found on the cards */
+        locs.push_back(p); subs.push_back(std::vector<std::string>(1, std::string()));   /* a path from tb1200.conf, not found on the cards */
         loc = (int)locs.size() - 1;
     }
+    void set_loc2(const std::string &p) {
+        loc2 = 0;
+        if (p.empty()) return;
+        for (size_t i = 1; i < locs.size(); i++) if (locs[i] == p) { loc2 = (int)i; return; }
+        locs.push_back(p); subs.push_back(std::vector<std::string>(1, std::string()));
+        loc2 = (int)locs.size() - 1;
+    }
     void step_loc(int d) { int n = (int)locs.size(); loc = ((loc + d) % n + n) % n; sub = 0; }
+    void step_loc2(int d) { int n = (int)locs.size(); loc2 = ((loc2 + d) % n + n) % n; }
     void step_sub(int d) {
         int n = (int)subs[loc].size();
         sub = n <= 1 ? 0 : std::max(0, std::min(n - 1, sub + d));        /* no wrap: a long list has ends */
@@ -547,15 +561,20 @@ struct Inst {
     void install_folder_lists(const std::vector<std::string> &locs, const std::vector<std::vector<std::string> > &subs) {
         std::lock_guard<std::mutex> l(mu);
         std::string cs = src.path(), c2 = src2.path(), ce = exp.path();
+        std::string csb = src.path2(), c2b = src2.path2();
         src.locs = src2.locs = exp.locs = locs; src.subs = src2.subs = exp.subs = subs;
         src.set_path(cs); src2.set_path(c2); exp.set_path(ce);
+        src.set_loc2(csb); src2.set_loc2(c2b);
     }
     FolderSel &folder_of(int which) { return which >= 4 ? src2 : which >= 2 ? exp : src; }
+    static bool second_lib(int which) { return which == 1 || which == 5; }   /* the box beside DRUM LIBRARY and BREAKS */
     void apply_folders_locked() {
-        std::string sp = src.path(), bp = src2.path(), ep = exp.path();
+        std::string sp = src.path(), sb = src.path2(), bp = src2.path(), bb = src2.path2(), ep = exp.path();
         cfg.scan.roots.clear();
-        cfg.scan.breaks = bp;
         if (!sp.empty()) cfg.scan.roots.push_back(sp);
+        if (!sb.empty() && sb != sp) cfg.scan.roots.push_back(sb);
+        cfg.scan.breaks = bp;
+        cfg.scan.breaks2 = (!bb.empty() && bb != bp) ? bb : std::string();
         cfg.export_dir = ep.empty() ? def_export : ep;
         cfg.scan.skip_loops = true;
         cfg.scan.max_bytes = 2 * 1024 * 1024;
@@ -609,28 +628,39 @@ struct Inst {
         if (nm.size() > room) nm = nm.substr(0, room - 1) + "~";
         return pre + nm;
     }
-    /* which: 0 source location, 1 source inside, 2 export location, 3 export inside; d = steps */
-    /* The folder lists for a drawn pick-list (1.0): which = 0 source location, 1 source inside, 2 export location, 3 export inside. */
-    int folder_count_locked(int which) { FolderSel &f = folder_of(which); return which % 2 == 0 ? (int)f.locs.size() : (int)f.subs[f.loc].size(); }
-    int folder_cur_locked(int which) { FolderSel &f = folder_of(which); return which % 2 == 0 ? f.loc : f.sub; }
+    /* which: 0 drum library, 1 second drum library, 2 save location, 3 folder inside it, 4 breaks, 5 second breaks library */
+    int folder_count_locked(int which) {
+        FolderSel &f = folder_of(which);
+        if (second_lib(which) || which % 2 == 0) return (int)f.locs.size();
+        return (int)f.subs[f.loc].size();
+    }
+    int folder_cur_locked(int which) {
+        FolderSel &f = folder_of(which);
+        if (second_lib(which)) return f.loc2;
+        return which % 2 == 0 ? f.loc : f.sub;
+    }
     std::string folder_item_locked(int which, int i) {
         FolderSel &f = folder_of(which);
         if (i < 0 || i >= folder_count_locked(which)) return "";
-        if (which % 2 == 0) return folder_label(f.locs[i], "NOT SET", 34);
+        if (second_lib(which) || which % 2 == 0) return folder_label(f.locs[i], "NOT SET", second_lib(which) ? 22 : 34);
         return i == 0 ? std::string("(whole folder)") : base_name(f.subs[f.loc][i]);
     }
     void pick_folder(int which, int i) {
         std::lock_guard<std::mutex> l(mu);
         FolderSel &f = folder_of(which);
         if (i < 0 || i >= folder_count_locked(which)) return;
-        if (which % 2 == 0) { f.loc = i; f.sub = 0; } else f.sub = i;
+        if (second_lib(which)) f.loc2 = i;
+        else if (which % 2 == 0) { f.loc = i; f.sub = 0; }
+        else f.sub = i;
         apply_folders_locked();
         status = which >= 4 ? "Also set: 'RESCAN'" : which >= 2 ? "Export folder set" : "Source set: 'RESCAN'";
     }
     void step_folder(int which, int d) {
         std::lock_guard<std::mutex> l(mu);
         FolderSel &f = folder_of(which);
-        if (which % 2 == 0) f.step_loc(d); else f.step_sub(d);
+        if (second_lib(which)) f.step_loc2(d);
+        else if (which % 2 == 0) f.step_loc(d);
+        else f.step_sub(d);
         apply_folders_locked();
         status = which >= 4 ? "Also set: 'RESCAN'" : which >= 2 ? "Export folder set" : "Source set: 'RESCAN'";
     }
@@ -995,7 +1025,7 @@ struct Inst {
         std::string s = std::string(STATE_MAGIC) + "\n";
         if (!kit_only)
             s += "sel=" + std::to_string(sel.load()) + "\nfollow=1\ndup=1\n" +
-                 "src=" + src.path() + "\nsrc2=" + src2.path() + "\nexp=" + exp.path() + "\nlink=0" +
+                 "src=" + src.path() + "\nsrcb=" + src.path2() + "\nsrc2=" + src2.path() + "\nsrc2b=" + src2.path2() + "\nexp=" + exp.path() + "\nlink=0" +
                  "\nloops=1\nsize=1\nsp=1\nwild=" + std::to_string(wild.load()) + "\n";
         for (int i = 0; i < NPADS; i++) {   /* pitch, decay and choke first: short, and never dropped for a long path */
             char px[64];
@@ -1029,7 +1059,7 @@ struct Inst {
     void set_state_locked(const char *text) {
         std::string s = text;
         size_t pos = 0;
-        bool first = true;
+        bool first = true, saw_folders = false, saw_srcb = false, saw_src2b = false;
         while (pos < s.size()) {
             size_t e = s.find('\n', pos);
             if (e == std::string::npos) e = s.size();
@@ -1039,9 +1069,11 @@ struct Inst {
             if (line.compare(0, 4, "sel=") == 0) sel = std::max(0, std::min(NPADS - 1, atoi(line.c_str() + 4)));
             else if (line.compare(0, 7, "follow=") == 0) follow = true;
             else if (line.compare(0, 4, "dup=") == 0) prevent_dup = true;
-            else if (line.compare(0, 5, "src2=") == 0) { src2.set_path(line.substr(5)); folders_changed = true; }
-            else if (line.compare(0, 4, "src=") == 0) { src.set_path(line.substr(4)); folders_changed = true; }
-            else if (line.compare(0, 4, "exp=") == 0) { exp.set_path(line.substr(4)); folders_changed = true; }
+            else if (line.compare(0, 6, "src2b=") == 0) { src2.set_loc2(line.substr(6)); saw_src2b = saw_folders = true; }
+            else if (line.compare(0, 5, "src2=") == 0) { src2.set_path(line.substr(5)); saw_folders = true; }
+            else if (line.compare(0, 5, "srcb=") == 0) { src.set_loc2(line.substr(5)); saw_srcb = saw_folders = true; }
+            else if (line.compare(0, 4, "src=") == 0) { src.set_path(line.substr(4)); saw_folders = true; }
+            else if (line.compare(0, 4, "exp=") == 0) { exp.set_path(line.substr(4)); saw_folders = true; }
             else if (line.compare(0, 5, "link=") == 0) link_samples = false;
             else if (line.compare(0, 6, "loops=") == 0) { cfg.scan.skip_loops = true; }
             else if (line.compare(0, 5, "wild=") == 0) wild = std::max(0, std::min(2, atoi(line.c_str() + 5)));
@@ -1081,6 +1113,11 @@ struct Inst {
                 drop_pad_locked(i);
             }
         }
+        if (saw_folders) {
+            if (!saw_srcb) src.set_loc2("");
+            if (!saw_src2b) src2.set_loc2("");
+            folders_changed = true;
+        }
         sync_mirrors_locked();
         queue_loads_locked();
     }
@@ -1116,7 +1153,9 @@ void *e_create(const char *data_dir) {
     in->def_roots = in->cfg.scan.roots;
     in->def_export = in->cfg.export_dir;
     if (!in->cfg.scan.roots.empty()) in->src.set_path(in->cfg.scan.roots[0]);
+    if (in->cfg.scan.roots.size() > 1) in->src.set_loc2(in->cfg.scan.roots[1]);
     if (!in->cfg.scan.breaks.empty()) in->src2.set_path(in->cfg.scan.breaks);
+    if (!in->cfg.scan.breaks2.empty()) in->src2.set_loc2(in->cfg.scan.breaks2);
     if (in->cfg.export_picked) in->exp.set_path(in->def_export);
     for (int i = 0; i < NSIZES; i++) if (SIZE_MB[i] * 1024LL * 1024 <= in->cfg.scan.max_bytes) in->size_idx = i;   /* conf's max_mb, rounded down to a choice */
     in->apply_folders_locked();
@@ -1292,8 +1331,8 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
     if (!strcmp(key, "src_loc_name")) return put(buf, n, Inst::folder_label(in->src.locs[in->src.loc], "NOT SET", 44));
     if (!strcmp(key, "src2_loc_name")) return put(buf, n, Inst::folder_label(in->src2.locs[in->src2.loc], "NOT SET", 44));
     if (!strcmp(key, "exp_loc_name")) return put(buf, n, Inst::folder_label(in->exp.locs[in->exp.loc], "NOT SET", 44));
-    if (!strcmp(key, "src_sub_name")) return put(buf, n, Inst::sub_label(in->src));
-    if (!strcmp(key, "src2_sub_name")) return put(buf, n, Inst::sub_label(in->src2));
+    if (!strcmp(key, "src_sub_name")) return put(buf, n, Inst::folder_label(in->src.loc2 > 0 && in->src.loc2 < (int)in->src.locs.size() ? in->src.locs[in->src.loc2] : std::string(), "NOT SET", 22));
+    if (!strcmp(key, "src2_sub_name")) return put(buf, n, Inst::folder_label(in->src2.loc2 > 0 && in->src2.loc2 < (int)in->src2.locs.size() ? in->src2.locs[in->src2.loc2] : std::string(), "NOT SET", 22));
     if (!strcmp(key, "exp_sub_name")) return put(buf, n, Inst::sub_label(in->exp));
     if (!strncmp(key, "src_loc_", 8) || !strncmp(key, "src_sub_", 8) || !strncmp(key, "src2_loc_", 9) || !strncmp(key, "src2_sub_", 9) || !strncmp(key, "exp_loc_", 8) || !strncmp(key, "exp_sub_", 8)) return put(buf, n, "0");   /* triggers */
     if (!strcmp(key, "export_mode")) return put(buf, n, "0");

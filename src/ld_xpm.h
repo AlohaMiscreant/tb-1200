@@ -240,7 +240,7 @@ inline bool write_wav(const std::string &path, const std::vector<int16_t> &lr) {
 
 struct ExportResult { bool ok = false; std::string path, error; int pads = 0, gathered = 0; std::vector<std::string> warnings; };
 
-/* exportXpm: <dir>/<name>/<name>.xpm + each sample copied beside it (named to match <SampleName>) + MANIFEST.txt.
+/* exportXpm: <dir>/<name>/<name>.xpm + each sample copied beside it (named to match <SampleName>).
  * Samples are byte-exact copies; the MPC loads "<SampleName>.wav" from the .xpm's own folder. */
 inline ExportResult export_xpm(const std::string &dir, const std::string &name_in, const Pad pads[NPADS], bool link = false,
                                const std::vector<int16_t> *const *rendered = 0, int tune_add = 0) {
@@ -255,16 +255,12 @@ inline ExportResult export_xpm(const std::string &dir, const std::string &name_i
     if (!make_dirs(d)) { r.error = "cannot create " + d; return r; }
     r.path = d + "/" + name + ".xpm";
     if (!write_text(r.path, text)) { r.error = "xpm write failed"; return r; }
-    std::string mf = link ? "PotentialKits MPC export: the files below are links to the originals, placed next to this .xpm (keep the originals where they are).\n" : "PotentialKits MPC export: the files below were copied next to this .xpm.\n";
-    mf +=
-                     "Any row tagged [MISSING] must be placed by hand (keep the left-hand name).\n\n";
     for (size_t i = 0; i < man.size(); i++) {
         XpmEntry &m = man[i];
         if (m.rendered) {   /* pitch, decay or gain changed: the pad as you hear it, not the original file */
             m.gathered = write_wav(d + "/" + m.dest, *m.rendered);
             if (m.gathered) r.gathered++;
             else r.warnings.push_back("pad " + std::to_string(m.pad) + ": could not write " + m.dest);
-            mf += m.dest + "\t" + m.src + (m.gathered ? "\t[as heard: pitch, decay and gain applied]\n" : "\t[MISSING]\n");
             continue;
         }
         if (m.ext != ".wav") r.warnings.push_back("pad " + std::to_string(m.pad) + ": source is " + m.ext + "; the MPC loads " + m.sample_name + ".wav beside the .xpm");
@@ -278,9 +274,7 @@ inline ExportResult export_xpm(const std::string &dir, const std::string &name_i
         m.gathered = linked || copy_file(m.src, d + "/" + m.dest);
         if (m.gathered) r.gathered++;
         else r.warnings.push_back("pad " + std::to_string(m.pad) + ": could not copy " + m.src);
-        mf += m.dest + "\t" + m.src + (!m.gathered ? "\t[MISSING - copy by hand]\n" : linked ? "\t[linked]\n" : "\t[gathered]\n");
     }
-    write_text(d + "/MANIFEST.txt", mf);
     r.ok = true;
     return r;
 }
