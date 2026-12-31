@@ -10,5 +10,11 @@
     "device": "MPC Live III (Gen2)",
     "firmware": "MPC OS 3.11.0",
     "date": "2026-12-23"
+  },
+  {
+    "version": "1.0.3",
+    "device": "MPC Live III (Gen2)",
+    "firmware": "MPC OS 3.11.0",
+    "date": "2026-12-30"
   }
 ]
