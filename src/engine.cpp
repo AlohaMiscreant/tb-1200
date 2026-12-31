@@ -747,7 +747,7 @@ struct Inst {
             std::lock_guard<std::mutex> l(sh.mu);
             if (claimed) sh.scanning = false;
             if (opts.roots.empty()) msg = "STANDBY";
-            else msg = sh.lib->recs.empty() ? "No samples found" : "Library: " + std::to_string(sh.lib->recs.size()) + " Samples Loaded";
+            else msg = sh.lib->recs.empty() ? "No samples found" : std::to_string(sh.lib->recs.size()) + " SAMPLES";
         }
         if (!stop && !idle) set_status(msg);
     }
@@ -1318,7 +1318,7 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
         if (audio) { if (!l.try_lock()) return 0; } else l.lock();
         if (sh.scanning) return put(buf, n, "Scanning...");
         if (!in->folder_set.load()) return put(buf, n, "STANDBY");
-        return put(buf, n, "Library: " + std::to_string(sh.lib->recs.size()) + " Samples Loaded");
+        return put(buf, n, std::to_string(sh.lib->recs.size()) + " SAMPLES");
     }
     std::unique_lock<std::mutex> l(in->mu, std::defer_lock);
     if (audio) { if (!l.try_lock()) return 0; } else l.lock();

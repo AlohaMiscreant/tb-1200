@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- The main-page status line is a short count, so it stays inside the window instead of running over the rules.
+- SAMPLE TYPE sits to the right of its label. The value no longer draws on top of the words.
+- The faders no longer paint a second set of rules over the engraved ones.
+
 ## 1.0.2
 
 - Saving a kit no longer writes a MANIFEST.txt next to the program.

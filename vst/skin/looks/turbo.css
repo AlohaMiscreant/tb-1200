@@ -125,7 +125,7 @@ text { font-family: var(--font); font-weight: 600; }
 .frame-border { fill: #3a628f; stroke: #d7e3ee; stroke-width: 1.5; }
 .frame-rule { stroke: #8d3a42; }
 .look-slot { fill: #0c1016; stroke: #d5dee8; stroke-width: 1; }
-.look-tick { stroke: #9aafc2; stroke-width: 1.25; }
+.look-tick { stroke: none; }
 .look-fader { fill: #14181e; stroke: #050608; stroke-width: 1; filter: none; }
 .look-ridge { stroke: #3a424c; stroke-width: 1.4; }
 .look-line { stroke: #e7eef4; stroke-width: 2; }

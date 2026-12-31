@@ -33,7 +33,7 @@
 
 /* SP-1200 style faders: black slot, cream index line, dark cap */
 .look-slot { fill: #101114; stroke: #2a2c30; stroke-width: 1; }
-.look-tick { stroke: #d5d2ca; stroke-width: 1.25; }
+.look-tick { stroke: none; }
 .look-fader { fill: #16181c; stroke: #070808; stroke-width: 1; filter: none; }
 .look-ridge { stroke: #3c3e44; stroke-width: 1.4; }
 .look-line { stroke: #f4f1ea; stroke-width: 2; }

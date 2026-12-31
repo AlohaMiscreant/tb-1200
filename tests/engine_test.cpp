@@ -58,11 +58,11 @@ int main() {
 
     void *h = E->create(plug.c_str());
     CHECK(h, "create");
-    CHECK(wait_for(h, "status", "Library: 15"), "scan finished: \"%s\"", get(h, "status").c_str());
+    CHECK(wait_for(h, "status", "15 SAMPLES"), "scan finished: \"%s\"", get(h, "status").c_str());
     /* a second copy with no folder of its own must not replace the library the first one already built */
     void *extra = E->create((root + "/second").c_str());
     CHECK(wait_for(extra, "status", "STANDBY"), "second instance has no folder yet: \"%s\"", get(extra, "status").c_str());
-    CHECK(get(h, "lib_info") == "Library: 15 Samples Loaded", "second instance does not clear the library (%s)", get(h, "lib_info").c_str());
+    CHECK(get(h, "lib_info") == "15 SAMPLES", "second instance does not clear the library (%s)", get(h, "lib_info").c_str());
     E->destroy(extra);
     CHECK(get(h, "pad1_name") == "(empty)", "pads start empty");
     /* a brand-new track (no saved state): the selected pad's default categories are lit from the start, locks are not */
@@ -132,13 +132,13 @@ int main() {
     { std::vector<uint8_t> gone; CHECK(!ld::read_file(root + "/kits/" + get(h, "export_name") + "/MANIFEST.txt", gone), "export does not write MANIFEST.txt"); }
 
     /* settings: the folder in tb1200.conf is shown and scanned; a project can point at a narrower one */
-    CHECK(get(h, "src_loc_name").find("lib") != std::string::npos && get(h, "lib_info") == "Library: 15 Samples Loaded", "conf folder is shown: %s / %s", get(h, "src_loc_name").c_str(), get(h, "lib_info").c_str());
+    CHECK(get(h, "src_loc_name").find("lib") != std::string::npos && get(h, "lib_info") == "15 SAMPLES", "conf folder is shown: %s / %s", get(h, "src_loc_name").c_str(), get(h, "lib_info").c_str());
     std::string st2 = get(h, "state");
     CHECK(st2.find("\nsrc=" + lib + "\n") != std::string::npos, "state records the conf folder");
     void *h3 = E->create(plug.c_str());
     E->set_param(h3, "state", ("LD1\nsrc=" + lib + "/Kicks\nexp=" + root + "/chosen\n").c_str());
-    CHECK(wait_for(h3, "status", "Library: 3"), "saved source triggers a scan of just that folder: \"%s\"", get(h3, "status").c_str());
-    CHECK(get(h3, "lib_info") == "Library: 3 Samples Loaded", "lib_info %s", get(h3, "lib_info").c_str());
+    CHECK(wait_for(h3, "status", "3 SAMPLES"), "saved source triggers a scan of just that folder: \"%s\"", get(h3, "status").c_str());
+    CHECK(get(h3, "lib_info") == "3 SAMPLES", "lib_info %s", get(h3, "lib_info").c_str());
     CHECK(get(h3, "src_loc_name").find("Kicks") != std::string::npos && get(h3, "exp_loc_name").find("chosen") != std::string::npos, "labels: %s | %s", get(h3, "src_loc_name").c_str(), get(h3, "exp_loc_name").c_str());
     trig(h3, "generate");
     int k3 = 0; for (int i = 1; i <= 16; i++) k3 += get(h3, ("pad" + std::to_string(i) + "_name").c_str()) != "(empty)";
@@ -159,7 +159,7 @@ int main() {
         CHECK(get(h, "src_sub_name") == "NOT SET", "the second drum library starts unset (%s)", get(h, "src_sub_name").c_str());
         void *h4 = E->create(plug.c_str());
         E->set_param(h4, "state", ("LD1\nsrc=" + lib + "\nsrcb=" + lib2 + "\n").c_str());
-        CHECK(wait_for(h4, "status", "Library: 16"), "both drum libraries are scanned: \"%s\"", get(h4, "status").c_str());
+        CHECK(wait_for(h4, "status", "16 SAMPLES"), "both drum libraries are scanned: \"%s\"", get(h4, "status").c_str());
         CHECK(get(h4, "src_sub_name").find("lib2") != std::string::npos, "second box names the second library (%s)", get(h4, "src_sub_name").c_str());
         std::string back = get(h4, "state");
         CHECK(back.find("\nsrcb=" + lib2 + "\n") != std::string::npos, "the second library is saved");
@@ -220,7 +220,7 @@ int main() {
     /* ---- PotentialKits ---- */
     {
         void *k = E->create(plug.c_str());
-        CHECK(wait_for(k, "status", "Library: 15"), "PK: library");
+        CHECK(wait_for(k, "status", "15 SAMPLES"), "PK: library");
         char key[64];
         while (mpc_engine_changed(k, key, sizeof key)) {}
         /* KIT STYLES: pools, pitch, decay and choke on every unlocked pad, then a dip */
@@ -380,7 +380,7 @@ int main() {
         ld::make_dirs(brk);
         ld::write_text(brk + "/brk1.wav", wav(12000, 530000));
         E->set_param(h, "state", ("LD1\nsrc=" + lib + "\nsrc2=" + brk + "\nexp=" + root + "/kits\n").c_str());
-        CHECK(wait_for(h, "status", "Library: 16"), "breaks folder is scanned: \"%s\"", get(h, "status").c_str());
+        CHECK(wait_for(h, "status", "16 SAMPLES"), "breaks folder is scanned: \"%s\"", get(h, "status").c_str());
         E->set_param(h, "all_breaks", "1"); E->set_param(h, "all_breaks", "0");
         CHECK(get(h, "all_breaks") == "1" && get(h, "status") == "All breaks: NEW KIT", "ALL BREAKS stays on (%s)", get(h, "status").c_str());
         bool told_b = false; char key[64]; while (mpc_engine_changed(h, key, sizeof key)) told_b |= !strcmp(key, "all_breaks");
