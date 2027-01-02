@@ -35,18 +35,28 @@ int main() {
     v = {"One Shots"};                 CHECK(cl.classify(v, "punchy_kick_01.wav") == C_KICK, "filename fallback: kick");
     CHECK(cl.classify_filename("KD_04.wav") == C_KICK && cl.classify({"KD"}, "hit.wav") == C_KICK, "kd is a kick");
     v = {"Kicks"};                     CHECK(cl.classify(v, "snare_layer.wav") == C_KICK, "folder beats filename");
-    v = {"Textures"};                  CHECK(cl.classify(v, "") == C_MELODIC, "textures -> melodic");
-    CHECK(cl.classify_filename("chord_01.wav") == C_MELODIC && cl.classify_filename("lead.wav") == C_MELODIC
-          && cl.classify({"Synth"}, "x.wav") == C_MELODIC, "synth, stab, chord, lead and pad are melodic");
-    CHECK(cl.classify_filename("glitch_04.wav") == C_OTHER && cl.classify({"Vox"}, "ah.wav") == C_OTHER
-          && cl.classify({"FX"}, "hit.wav") == C_OTHER, "glitch, vox and fx are not their own types");
+    v = {"Textures"};                  CHECK(cl.classify(v, "") == C_INSTRUMENT, "textures -> instrument");
+    CHECK(cl.classify_filename("chord_01.wav") == C_INSTRUMENT && cl.classify_filename("lead.wav") == C_INSTRUMENT
+          && cl.classify({"Synth"}, "x.wav") == C_INSTRUMENT && cl.classify_filename("guitar_01.wav") == C_INSTRUMENT
+          && cl.classify({"Keys"}, "rhodes.wav") == C_INSTRUMENT, "synth, chord, lead, guitar and keys are instruments");
+    CHECK(cl.classify_filename("stab_01.wav") == C_STAB && cl.classify({"Stabs"}, "hit.wav") == C_STAB, "stabs are their own type");
+    CHECK(cl.classify_filename("tom_02.wav") == C_TOM && cl.classify({"Floor"}, "ft.wav") == C_TOM, "toms, including a floor folder");
+    CHECK(cl.classify_filename("cowbell.wav") == C_BELL && cl.classify_filename("cb_01.wav") == C_BELL && cl.classify({"Cowbells"}, "x.wav") == C_BELL, "cowbell and cb are bells");
+    CHECK(cl.classify_filename("sfx_hit.wav") == C_FX && cl.classify({"FX"}, "hit.wav") == C_FX, "fx and sfx are fx");
+    CHECK(cl.classify_filename("glitch_04.wav") == C_OTHER && cl.classify({"Vox"}, "ah.wav") == C_OTHER, "glitch and vox stay other");
     CHECK(cl.classify({"Breaks"}, "amen.wav") == C_OTHER, "a folder named Breaks is not a break by itself");
     v = {"Misc"};                      CHECK(cl.classify(v, "xyzzy.wav") == C_OTHER, "unmatched -> other");
     v = {"Hi-Hats"};                   CHECK(cl.classify(v, "Hihat Closed 01.wav") == C_CLOSED_HAT, "hat folder promoted by filename");
     v = {"Bass"};                      CHECK(cl.classify(v, "") == C_BASS && cl.classify_filename("bassline.wav") == C_OTHER, "bassline is not bass (token-exact)");
     {
         std::vector<int> all = pool_cats(0, 1u << C_OTHER);
-        CHECK((int)all.size() == NCAT, "OTHER type draws from the whole library (%d)", (int)all.size());
+        bool bad = false;
+        for (size_t i = 0; i < all.size(); i++) if (all[i] == C_BREAKS || all[i] == C_INSTRUMENT) bad = true;
+        CHECK(!bad && (int)all.size() == NCAT - 2, "OTHER omits breaks and instruments (%d)", (int)all.size());
+        std::vector<int> grid = pool_cats(13, 0);
+        bad = false;
+        for (size_t i = 0; i < grid.size(); i++) if (grid[i] == C_BREAKS || grid[i] == C_INSTRUMENT) bad = true;
+        CHECK(!bad && (int)grid.size() == NCAT - 2, "an OTHER pad on the grid does the same (%d)", (int)grid.size());
         std::vector<int> kick = pool_cats(0, 1u << C_KICK);
         CHECK(kick.size() == 1 && kick[0] == C_KICK, "a kick type stays a kick");
     }
@@ -87,6 +97,35 @@ int main() {
     scan_library(sb, cl, bl.recs, bst);
     bl.rebuild();
     CHECK(bl.by_cat[C_BREAKS].size() == 2, "both breaks folders are used, short files are not: %zu", bl.by_cat[C_BREAKS].size());
+    wr(root + "/Kicks/two.wav", std::string(2 * 1024 * 1024, 'z'));
+    wr(root + "/Kicks/over.wav", std::string(2 * 1024 * 1024 + 1, 'q'));
+    wr(root + "/Toms/t.wav", wav);
+    wr(root + "/Bells/cowbell.wav", wav);
+    Library drums; ScanStats dst;
+    scan_library(so, cl, drums.recs, dst);
+    drums.rebuild();
+    int kept_two = 0, kept_over = 0;
+    for (size_t i = 0; i < drums.recs.size(); i++) {
+        if (drums.recs[i].path.find("/two.wav") != std::string::npos) kept_two++;
+        if (drums.recs[i].path.find("/over.wav") != std::string::npos) kept_over++;
+    }
+    CHECK(kept_two == 1 && kept_over == 0, "every drum type keeps a 2 MB file and drops the next byte (%d, %d)", kept_two, kept_over);
+    CHECK(drums.by_cat[C_TOM].size() == 1 && drums.by_cat[C_BELL].size() == 1, "tom and bell folders classify");
+    {
+        Library ol;
+        Rec rk; rk.path = "/k"; rk.cat = C_KICK; ol.recs.push_back(rk);
+        Rec ri; ri.path = "/i"; ri.cat = C_INSTRUMENT; ol.recs.push_back(ri);
+        Rec rb; rb.path = "/b"; rb.cat = C_BREAKS; ol.recs.push_back(rb);
+        Rec rt; rt.path = "/t"; rt.cat = C_TOM; ol.recs.push_back(rt);
+        ol.rebuild();
+        bool bad = false;
+        for (int s = 1; s < 30; s++) {
+            Pad q[NPADS]; q[0].pool = 1u << C_OTHER;
+            assign_kit(q, ol, (uint32_t)s);
+            if (!q[0].has || q[0].sample.cat == C_INSTRUMENT || q[0].sample.cat == C_BREAKS) bad = true;
+        }
+        CHECK(!bad, "selecting OTHER never draws a break or an instrument");
+    }
 
     Pad pads[NPADS];
     AssignResult r = assign_kit(pads, lib, 1234);

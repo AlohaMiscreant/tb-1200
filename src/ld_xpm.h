@@ -54,7 +54,7 @@ inline std::string file_ext(const std::string &p) {       /* lower-case ".wav" e
 inline std::string generic_sample_name(int cat, int n) {
     static const char *const LABEL[NCAT] = {
         "KICK", "SNARE", "RIM", "CLAP", "HAT", "CLOSED HAT", "OPEN HAT", "PERC",
-        "CRASH", "RIDE", "BASS", "MELODIC", "BREAKS", "OTHER"};
+        "CRASH", "RIDE", "BASS", "INSTRUMENT", "BREAKS", "OTHER", "TOM", "BELL", "STAB", "FX"};
     if (cat < 0 || cat >= NCAT) cat = C_OTHER;
     char buf[48];
     if (cat == C_BREAKS) { snprintf(buf, sizeof buf, "BREAK %02d", n); return buf; }

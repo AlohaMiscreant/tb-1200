@@ -71,7 +71,8 @@ int main() {
     CHECK(peak(h, 4) == 0, "silent with no kit");
 
     trig(h, "generate");
-    CHECK(get(h, "status").compare(0, 3, "Kit") == 0, "generate: \"%s\"", get(h, "status").c_str());
+    CHECK(get(h, "status") == "KIT LOADED", "generate: \"%s\"", get(h, "status").c_str());
+    CHECK(get(h, "banner") == "KIT LOADED", "the status window flashes KIT LOADED (%s)", get(h, "banner").c_str());
     CHECK(get(h, "pad1_name") != "(empty)" && get(h, "pad1_pill") == "KICK", "pad 1 = %s (%s)", get(h, "pad1_name").c_str(), get(h, "pad1_pill").c_str());
     int filled = 0; for (int i = 1; i <= 16; i++) filled += get(h, ("pad" + std::to_string(i) + "_name").c_str()) != "(empty)";
     CHECK(filled > 0, "%d pads assigned", filled);
@@ -105,16 +106,16 @@ int main() {
     E->set_param(h, "pad1_lock", "0");
     E->set_param(h, "sel_pad", "2");
     CHECK(get(h, "sel_pad") == "2" && get(h, "sel_name") == get(h, "pad2_name"), "sel_* follows the selected pad");
-    CHECK(get(h, "sel_cat_snare_on") == "1" && get(h, "sel_cat_melodic_on") == "0", "pad 2 shows its default pool (snare) lit");
-    E->set_param(h, "sel_cat_melodic", "1");
+    CHECK(get(h, "sel_cat_snare_on") == "1" && get(h, "sel_cat_instrument_on") == "0", "pad 2 shows its default pool (snare) lit");
+    E->set_param(h, "sel_cat_instrument", "1");
     E->set_param(h, "sel_cat_snare", "0");
-    CHECK(get(h, "pad2_pill") == "MELODIC" && get(h, "sel_cat_melodic_on") == "1", "per-pad pool override: %s", get(h, "pad2_pill").c_str());
+    CHECK(get(h, "pad2_pill") == "INSTRUMENT" && get(h, "sel_cat_instrument_on") == "1", "per-pad pool override: %s", get(h, "pad2_pill").c_str());
     E->set_param(h, "sel_cat_bass", "1");
     CHECK(get(h, "pad2_pill") == "BASS+", "two categories: %s", get(h, "pad2_pill").c_str());
     std::this_thread::sleep_for(std::chrono::milliseconds(450));   /* a flip back within 400 ms is the same touch */
     E->set_param(h, "sel_cat_bass", "0");
     trig(h, "sel_reroll");
-    CHECK(get(h, "sel_cat") == "melodic", "pad 2 rerolled from the melodic pool (%s)", get(h, "sel_cat").c_str());
+    CHECK(get(h, "sel_cat") == "instrument", "pad 2 rerolled from the instrument pool (%s)", get(h, "sel_cat").c_str());
     trig(h, "sel_clear");
     CHECK(get(h, "pad2_name") == "(empty)", "clear");
 
@@ -125,7 +126,8 @@ int main() {
     CHECK(g1 < 100 && g1 >= 15, "loud kick turned down toward the quiet pads: %d%%", g1);
 
     trig(h, "export");
-    CHECK(wait_for(h, "status", "Exported"), "export: \"%s\"", get(h, "status").c_str());
+    CHECK(wait_for(h, "status", "KIT EXPORTED"), "export: \"%s\"", get(h, "status").c_str());
+    CHECK(get(h, "banner") == "KIT EXPORTED", "the status window flashes KIT EXPORTED (%s)", get(h, "banner").c_str());
     CHECK(get(h, "export_name").compare(0, 7, "TB 1200") == 0, "export name %s", get(h, "export_name").c_str());
     std::vector<uint8_t> xb;
     CHECK(ld::read_file(root + "/kits/" + get(h, "export_name") + "/" + get(h, "export_name") + ".xpm", xb), "xpm written");
@@ -146,7 +148,7 @@ int main() {
     CHECK(k3 == 16 && kicks == 16 && get(h3, "pad1_pill") == "KICK" && get(h3, "pad2_name") != "(empty)",
           "a kicks-only folder still fills every pad from the kicks: %d pads, pad2 %s/%s", k3, get(h3, "pad2_pill").c_str(), get(h3, "pad2_name").c_str());
     trig(h3, "export");
-    CHECK(wait_for(h3, "status", "Exported"), "export: \"%s\"", get(h3, "status").c_str());
+    CHECK(wait_for(h3, "status", "KIT EXPORTED"), "export: \"%s\"", get(h3, "status").c_str());
     std::vector<uint8_t> xb3;
     CHECK(ld::read_file(root + "/chosen/" + get(h3, "export_name") + "/" + get(h3, "export_name") + ".xpm", xb3), "xpm landed in the chosen export folder");
     trig(h3, "src_loc_next");
@@ -182,22 +184,22 @@ int main() {
     {
         E->set_param(h3, "pad2_lock", "1");
         E->set_param(h3, "sel_pad", "2");
-        E->set_param(h3, "sel_cat_melodic", "1");
-        CHECK(get(h3, "sel_cat_melodic_on") == "1" && get(h3, "sel_cat_snare_on") == "1" && get(h3, "sel_cat_kick_on") == "0", "pad 2 selected: default snare plus the added melodic lit");
+        E->set_param(h3, "sel_cat_instrument", "1");
+        CHECK(get(h3, "sel_cat_instrument_on") == "1" && get(h3, "sel_cat_snare_on") == "1" && get(h3, "sel_cat_kick_on") == "0", "pad 2 selected: default snare plus the added melodic lit");
         uint8_t n0[3] = {0x90, 0, 100};
         E->midi(h3, n0, 3);
-        CHECK(get(h3, "sel_pad") == "1" && get(h3, "sel_cat_melodic_on") == "0" && get(h3, "sel_cat_kick_on") == "1", "following to pad 1: its own default (kick) is lit, melodic is not");
+        CHECK(get(h3, "sel_pad") == "1" && get(h3, "sel_cat_instrument_on") == "0" && get(h3, "sel_cat_kick_on") == "1", "following to pad 1: its own default (kick) is lit, melodic is not");
         n0[1] = 1; E->midi(h3, n0, 3);
-        CHECK(get(h3, "sel_cat_melodic_on") == "1" && get(h3, "pad2_lock_on") == "1" && get(h3, "sel_lock_on") == "1", "back on pad 2: melodic and lock lit");
+        CHECK(get(h3, "sel_cat_instrument_on") == "1" && get(h3, "pad2_lock_on") == "1" && get(h3, "sel_lock_on") == "1", "back on pad 2: melodic and lock lit");
         trig(h3, "unlock_all");
         CHECK(get(h3, "pad2_lock_on") == "0" && get(h3, "sel_lock_on") == "0", "Unlock All clears the lit locks");
         std::this_thread::sleep_for(std::chrono::milliseconds(450));
-        E->set_param(h3, "sel_cat_melodic", "0");
+        E->set_param(h3, "sel_cat_instrument", "0");
     }
     /* samples are always copied into the kit, even if an old project asks to link */
     E->set_param(h3, "export_mode", "1");
     trig(h3, "export");
-    CHECK(wait_for(h3, "status", "Exported"), "copy export: \"%s\"", get(h3, "status").c_str());
+    CHECK(wait_for(h3, "status", "KIT EXPORTED"), "copy export: \"%s\"", get(h3, "status").c_str());
     {
         std::string kd = root + "/chosen/" + get(h3, "export_name");
         std::string cmd2 = "find '" + kd + "' -type l | grep -c . > " + root + "/links.txt";
@@ -210,8 +212,8 @@ int main() {
     E->set_param(h3, "prevent_dup", "0");
     E->set_param(h3, "sp_colour", "0");
     std::string st3 = get(h3, "state");
-    CHECK(st3.find("\nloops=1\n") != std::string::npos && st3.find("\nsize=1\n") != std::string::npos && st3.find("\nlink=0\n") != std::string::npos && st3.find("\ndup=1\n") != std::string::npos && st3.find("\nsp=1\n") != std::string::npos, "loops, size, duplicates and 12-bit stay on; samples are copied");
-    CHECK(get(h3, "max_size") == "1" && get(h3, "skip_loops") == "1" && get(h3, "prevent_dup") == "1" && get(h3, "sp_colour") == "1" && get(h3, "follow") == "1", "locked settings read back");
+    CHECK(st3.find("\nloops=1\n") != std::string::npos && st3.find("\nsize=2\n") != std::string::npos && st3.find("\nlink=0\n") != std::string::npos && st3.find("\ndup=1\n") != std::string::npos && st3.find("\nsp=1\n") != std::string::npos, "loops, size, duplicates and 12-bit stay on; samples are copied");
+    CHECK(get(h3, "max_size") == "2" && get(h3, "skip_loops") == "1" && get(h3, "prevent_dup") == "1" && get(h3, "sp_colour") == "1" && get(h3, "follow") == "1", "locked settings read back at 2 MB");
     E->destroy(h3);
 
     /* the kicks-only project saved its own folder; put the full library back for the rest of the test */
@@ -225,7 +227,7 @@ int main() {
         while (mpc_engine_changed(k, key, sizeof key)) {}
         /* KIT STYLES: pools, pitch, decay and choke on every unlocked pad, then a dip */
         trig(k, "style_2");   /* a disc rolls from the current pad map, it does not load BOOM BAP */
-        CHECK(get(k, "status") == "Kit rolled", "disc: \"%s\"", get(k, "status").c_str());
+        CHECK(get(k, "status") == "KIT LOADED", "disc: \"%s\"", get(k, "status").c_str());
         E->set_param(k, "sel_pad", "9");
         CHECK(get(k, "sel_pitch") == "0" && get(k, "pad9_name").size() > 1, "disc keeps the mapped pitch and fills the pad (%s)", get(k, "pad9_name").c_str());
         E->set_param(k, "sel_pad", "6");
@@ -287,7 +289,7 @@ int main() {
         E->set_param(k, "sel_pad", "1"); E->set_param(k, "sel_pitch", "12");
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
         trig(k, "export");
-        CHECK(wait_for(k, "status", "Exported"), "PK export: \"%s\"", get(k, "status").c_str());
+        CHECK(wait_for(k, "status", "KIT EXPORTED"), "PK export: \"%s\"", get(k, "status").c_str());
         {
             std::string nm = get(k, "export_name"), x = root + "/kits/" + nm + "/" + nm + ".xpm";
             std::vector<uint8_t> xb2; ld::read_file(x, xb2);
@@ -300,7 +302,7 @@ int main() {
         /* a pitched pad is written as heard even if link mode is requested */
         E->set_param(k, "export_mode", "1");
         trig(k, "export");
-        CHECK(wait_for(k, "status", "Exported"), "copy stays on");
+        CHECK(wait_for(k, "status", "KIT EXPORTED"), "copy stays on");
         {
             std::string nm = get(k, "export_name");
             std::vector<uint8_t> xb2; ld::read_file(root + "/kits/" + nm + "/" + nm + ".xpm", xb2);
@@ -338,7 +340,7 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(3100));
         CHECK(get(k3, "user_3") == "USER 3", "another copy sees USER 3");
         E->set_param(k3, "user_3", "1");
-        CHECK(get(k3, "pad1_name") == kit_now && get(k3, "status") == "Loaded USER 3", "and loads it: %s (%s)", get(k3, "pad1_name").c_str(), get(k3, "status").c_str());
+        CHECK(get(k3, "pad1_name") == kit_now && get(k3, "status") == "KIT LOADED", "and loads it: %s (%s)", get(k3, "pad1_name").c_str(), get(k3, "status").c_str());
         E->set_param(k3, "user_5", "1");
         CHECK(get(k3, "status") == "USER 5 is empty", "an empty slot loads nothing");
         /* one touch on a drawn button arrives as two flips, on then straight back off (MPC One, 2026-11-14) */
@@ -356,7 +358,7 @@ int main() {
         CHECK(told, "SAVE: the host is told it is still on");
         std::this_thread::sleep_for(std::chrono::milliseconds(150));
         E->set_param(k3, "user_6", "1");
-        CHECK(get(k3, "user_6") == "USER 6" && get(k3, "status") == "Saved to USER 6", "SAVE then an EMPTY slot saves the rolled kit (%s)", get(k3, "status").c_str());
+        CHECK(get(k3, "user_6") == "USER 6" && get(k3, "status") == "KIT EXPORTED", "SAVE then an EMPTY slot saves the rolled kit (%s)", get(k3, "status").c_str());
         /* TYPE: AUTO, then one kind of sound at a time; the pad is rerolled to that kind */
         E->set_param(k3, "sel_pad", "1");
         trig(k3, "unlock_all");
@@ -387,14 +389,14 @@ int main() {
         CHECK(told_b, "ALL BREAKS tells the host the light is still on");
         trig(h, "unlock_all");
         trig(h, "generate");
-        CHECK(get(h, "status") == "Breaks kit", "NEW KIT from breaks: \"%s\"", get(h, "status").c_str());
+        CHECK(get(h, "status") == "KIT LOADED", "NEW KIT from breaks: \"%s\"", get(h, "status").c_str());
         int br = 0; for (int i = 1; i <= 16; i++) br += get(h, ("pad" + std::to_string(i) + "_cat").c_str()) == "breaks";
         CHECK(br == 16 && get(h, "pad1_choke") == "1" && get(h, "pad8_choke") == "1", "every pad is a break in one choke group (%d)", br);
         std::this_thread::sleep_for(std::chrono::milliseconds(450));
         E->set_param(h, "all_breaks", "0"); E->set_param(h, "all_breaks", "1");
         CHECK(get(h, "all_breaks") == "0", "ALL BREAKS turns off");
         trig(h, "generate");
-        CHECK(get(h, "status").compare(0, 3, "Kit") == 0 && get(h, "pad1_pill") == "KICK" && get(h, "pad1_choke") == "0", "NEW KIT is drums again (%s, choke %s)", get(h, "pad1_pill").c_str(), get(h, "pad1_choke").c_str());
+        CHECK(get(h, "status") == "KIT LOADED" && get(h, "pad1_pill") == "KICK" && get(h, "pad1_choke") == "0", "NEW KIT is drums again (%s, choke %s)", get(h, "pad1_pill").c_str(), get(h, "pad1_choke").c_str());
         E->set_param(h, "sel_pad", "1");
         E->set_param(h, "sel_gain", "100");
         bool heard = false;

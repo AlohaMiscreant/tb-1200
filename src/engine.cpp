@@ -240,7 +240,7 @@ std::string roots_signature(const ScanOpts &o) {
     for (size_t i = 0; i < o.roots.size(); i++) s += o.roots[i] + "|";
     s += "b" + o.breaks + "|b2" + o.breaks2 + "|w1-4|";
     s += o.skip_loops ? "L2" : "L0";
-    s += "m" + std::to_string((long long)o.max_bytes) + (o.classify_filenames ? "c1" : "c0");
+    s += "m" + std::to_string((long long)o.max_bytes) + (o.classify_filenames ? "c1" : "c0") + "ty3";
     return s;
 }
 
@@ -381,7 +381,7 @@ struct Inst {
     std::string def_export;
     FolderSel src, src2, exp;                           /* drum library, breaks, save location */
     bool link_samples = false;
-    int size_idx = 1;                                   /* 2 MB, locked */
+    int size_idx = 2;                                   /* 2 MB, locked. Every drum type uses this cap. */
     std::atomic<int> folder_set{0};
     std::atomic<int> kit_pitch{0};
     std::atomic<int> sp_speed{0};
@@ -400,7 +400,8 @@ struct Inst {
     std::atomic<uint32_t> pool_bits[NPADS];          /* wrapper polls from the audio thread (and which must follow the selection) */
     std::atomic<bool> follow{true};     /* the selection follows the last pad played */
     bool prevent_dup = true;
-    std::string status, export_name;
+    std::string status, export_name, banner_msg;
+    long long banner_until = 0;
     uint32_t seed_ctr = 0;
 
     std::atomic<Pcm *> buf[NPADS];
@@ -425,6 +426,11 @@ struct Inst {
     }
 
     void set_status(const std::string &s) { std::lock_guard<std::mutex> l(mu); status = s.substr(0, 63); }
+    void flash_locked(const std::string &s) {   /* caller holds mu. The status window shows this, then goes back to the count. */
+        status = s.substr(0, 63);
+        banner_msg = status;
+        banner_until = now_ms() + 3000;
+    }
     uint32_t new_seed() {
         uint64_t t = (uint64_t)std::chrono::steady_clock::now().time_since_epoch().count();
         uint32_t s = (uint32_t)(t ^ (t >> 32)) * 2654435761u + (++seed_ctr) * 40503u + (uint32_t)time(0);
@@ -515,7 +521,7 @@ struct Inst {
         }
         ExportResult r = export_xpm(j.dir, j.name, j.pads, j.link, rendered);
         std::lock_guard<std::mutex> l(mu);
-        if (r.ok) { export_name = j.name; status = r.warnings.empty() ? "Exported OK" : "Exported (see log)"; }
+        if (r.ok) { export_name = j.name; flash_locked("KIT EXPORTED"); }
         else status = "Export failed";
         if (!r.ok) fprintf(stderr, "potentialkits: export failed: %s\n", r.error.c_str());
         for (size_t i = 0; i < r.warnings.size(); i++) fprintf(stderr, "potentialkits: export: %s\n", r.warnings[i].c_str());
@@ -578,7 +584,7 @@ struct Inst {
         cfg.export_dir = ep.empty() ? def_export : ep;
         cfg.scan.skip_loops = true;
         cfg.scan.max_bytes = 2 * 1024 * 1024;
-        size_idx = 1;
+        size_idx = 2;
         link_samples = false;
         folder_set = cfg.scan.roots.empty() ? 0 : 1;
     }
@@ -788,8 +794,11 @@ struct Inst {
             for (int i = 0; i < NPADS; i++)
                 if (pads[i].has && pads[i].sample.path != before[i]) drop_pad_locked(i);
             queue_loads_locked();
-            if (breaks) status = r.unresolved ? "Breaks: " + std::to_string(NPADS - r.unresolved) + "/16 pads" : "Breaks kit";
-            else status = r.unresolved ? "Kit: " + std::to_string(NPADS - r.unresolved) + "/16 pads" : "Kit generated";
+            if (r.unresolved < NPADS) {
+                status = "KIT LOADED";
+                banner_msg = status;
+                banner_until = now_ms() + 3000;
+            } else status = breaks ? "No breaks found" : "No samples found";
         }
     }
     void reroll(int i) {
@@ -871,8 +880,8 @@ struct Inst {
      * A01, a snare on A02 ...); every other step is one kind of sound. The pad then gets a new sample of that kind
      * (unless it is locked). The POOL page's mix-and-match keys are gone from the screen; their params still work. */
     static const int *type_order(int *count) {
-        static const int T[] = {-1, C_KICK, C_SNARE, C_CLAP, C_RIM, C_CLOSED_HAT, C_OPEN_HAT, C_HAT, C_CRASH, C_RIDE,
-                                C_PERC, C_BASS, C_MELODIC, C_BREAKS, C_OTHER};
+        static const int T[] = {-1, C_KICK, C_SNARE, C_CLAP, C_RIM, C_TOM, C_CLOSED_HAT, C_OPEN_HAT, C_HAT, C_CRASH, C_RIDE,
+                                C_PERC, C_BELL, C_STAB, C_FX, C_BASS, C_INSTRUMENT, C_BREAKS, C_OTHER};
         *count = (int)(sizeof T / sizeof T[0]);
         return T;
     }
@@ -910,7 +919,6 @@ struct Inst {
     }
     void apply_style(int) {
         generate();
-        set_status("Kit rolled");
         mark_pads_dirty();
     }
     void roll() {
@@ -1003,7 +1011,12 @@ struct Inst {
             }
             user_has[n] = ok || user_has[n].load();
             if (ok) user_lit = n;
-            set_status(ok ? "Saved to USER " + std::to_string(n + 1) : "Could not save the kit");
+            set_status(ok ? "KIT EXPORTED" : "Could not save the kit");
+            if (ok) {
+                std::lock_guard<std::mutex> l(mu);
+                banner_msg = "KIT EXPORTED";
+                banner_until = now_ms() + 3000;
+            }
             return;
         }
         std::string kit;
@@ -1015,7 +1028,8 @@ struct Inst {
         if (kit.empty()) { set_status("USER " + std::to_string(n + 1) + " is empty"); return; }
         { std::lock_guard<std::mutex> l(mu); set_state_locked(kit.c_str()); }
         user_lit = n;
-        set_status("Loaded USER " + std::to_string(n + 1));
+        set_status("KIT LOADED");
+        { std::lock_guard<std::mutex> l(mu); banner_msg = "KIT LOADED"; banner_until = now_ms() + 3000; }
         mark_pads_dirty();
     }
 
@@ -1026,7 +1040,7 @@ struct Inst {
         if (!kit_only)
             s += "sel=" + std::to_string(sel.load()) + "\nfollow=1\ndup=1\n" +
                  "src=" + src.path() + "\nsrcb=" + src.path2() + "\nsrc2=" + src2.path() + "\nsrc2b=" + src2.path2() + "\nexp=" + exp.path() + "\nlink=0" +
-                 "\nloops=1\nsize=1\nsp=1\nwild=" + std::to_string(wild.load()) + "\n";
+                 "\nloops=1\nsize=2\nsp=1\nwild=" + std::to_string(wild.load()) + "\n";
         for (int i = 0; i < NPADS; i++) {   /* pitch, decay and choke first: short, and never dropped for a long path */
             char px[64];
             snprintf(px, sizeof px, "px\t%d\t%d\t%d\t%d\t%d\n", i, pads[i].pitch, pads[i].decay, pads[i].choke, pads[i].start);
@@ -1087,7 +1101,7 @@ struct Inst {
                     if (n >= 5) pads[i].start = std::max(0, std::min(100, stt));
                 }
             }
-            else if (line.compare(0, 5, "size=") == 0) { size_idx = 1; }
+            else if (line.compare(0, 5, "size=") == 0) { size_idx = 2; }
             else if (line.compare(0, 4, "pad\t") == 0) {
                 /* pad \t idx \t locked \t pool \t cat \t gain \t path */
                 std::vector<std::string> f;
@@ -1195,6 +1209,8 @@ void e_midi(void *h, const uint8_t *msg, int len) {
 
 bool is_on(const char *v) { return atof(v) > 0.5; }
 
+static int cat_id(const char *name);
+
 void e_set_param(void *h, const char *key, const char *val) {
     Inst *in = (Inst *)h;
     if (pt_theme_set(&in->theme, key, val)) return;
@@ -1267,7 +1283,8 @@ void e_set_param(void *h, const char *key, const char *val) {
         in->status = std::string("Pad ") + std::to_string(pad + 1) + (in->pads[pad].locked ? " locked" : " unlocked");
     }
     else if (!strncmp(f, "cat_", 4)) {      /* sel_cat_<name>: one category in/out of the pad's pool */
-        for (int k = 0; k < NCAT; k++) if (!strcmp(f + 4, CAT_NAME[k])) {
+        int k = cat_id(f + 4);
+        if (k >= 0) {
             std::lock_guard<std::mutex> l(in->mu);
             {   /* toggle one category in the pad's effective pool; ending up on the slot's default (or empty) means "default" again */
                 uint32_t def = Inst::default_mask(pad), cur = in->pads[pad].pool ? in->pads[pad].pool : def;
@@ -1285,6 +1302,12 @@ void e_set_param(void *h, const char *key, const char *val) {
     else if (!strcmp(f, "reject")) { if (is_on(val)) in->favourite_reject(pad, true); }
 }
 
+/* "melodic" is the old name of the instrument category. Saved projects still send that key. */
+static int cat_id(const char *name) {
+    if (!strcmp(name, "melodic")) return C_INSTRUMENT;
+    for (int k = 0; k < NCAT; k++) if (!strcmp(name, CAT_NAME[k])) return k;
+    return -1;
+}
 int put(char *buf, int n, const std::string &s) { snprintf(buf, n, "%s", s.c_str()); return (int)strlen(buf) + 1; }
 
 int e_get_param(void *h, const char *key, char *buf, int n) {
@@ -1304,14 +1327,18 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
         int pad; const char *f;
         if (!split_key(in, base.c_str(), &pad, &f)) return 0;
         if (!strcmp(f, "lock")) return put(buf, n, (in->lock_bits.load() >> pad) & 1 ? "1" : "0");
-        if (!strncmp(f, "cat_", 4))
-            for (int k = 0; k < NCAT; k++) if (!strcmp(f + 4, CAT_NAME[k])) return put(buf, n, (in->pool_bits[pad].load() >> k) & 1 ? "1" : "0");
+        if (!strncmp(f, "cat_", 4)) { int k = cat_id(f + 4); if (k >= 0) return put(buf, n, (in->pool_bits[pad].load() >> k) & 1 ? "1" : "0"); }
         return 0;
     }
     if (!strcmp(key, "state")) return put(buf, n, in->get_state());
     /* The wrapper polls every text param from the audio thread (to notice text that changed by itself): there a lock that is
      * busy (Generate holds them for a few ms) means "no text this time", never a wait. Other threads wait as usual. */
     bool audio = in->audio_known.load() && pthread_equal(pthread_self(), in->audio_tid);
+    if (!strcmp(key, "banner")) {
+        std::unique_lock<std::mutex> lb(in->mu, std::defer_lock);
+        if (audio) { if (lb.try_lock() && in->banner_until && now_ms() < in->banner_until) return put(buf, n, in->banner_msg); }
+        else { lb.lock(); if (in->banner_until && now_ms() < in->banner_until) return put(buf, n, in->banner_msg); }
+    }
     if (!strcmp(key, "banner") || !strcmp(key, "lib_info")) {
         Shared &sh = shared();
         std::unique_lock<std::mutex> l(sh.mu, std::defer_lock);
@@ -1337,7 +1364,7 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
     if (!strncmp(key, "src_loc_", 8) || !strncmp(key, "src_sub_", 8) || !strncmp(key, "src2_loc_", 9) || !strncmp(key, "src2_sub_", 9) || !strncmp(key, "exp_loc_", 8) || !strncmp(key, "exp_sub_", 8)) return put(buf, n, "0");   /* triggers */
     if (!strcmp(key, "export_mode")) return put(buf, n, "0");
     if (!strcmp(key, "skip_loops")) return put(buf, n, "1");
-    if (!strcmp(key, "max_size")) return put(buf, n, "1");
+    if (!strcmp(key, "max_size")) return put(buf, n, "2");
     if (!strcmp(key, "sp_colour")) return put(buf, n, "1");
     if (!strcmp(key, "sp_speed")) return put(buf, n, std::to_string(in->sp_speed.load()));
     if (!strcmp(key, "kit_pitch")) return put(buf, n, std::to_string(in->kit_pitch.load()));
@@ -1363,7 +1390,8 @@ int e_get_param(void *h, const char *key, char *buf, int n) {
         return put(buf, n, s);
     }
     if (!strncmp(f, "cat_", 4)) {            /* a text param (its look is baked into the skin): the label; the state is "<key>_on" */
-        for (int k = 0; k < NCAT; k++) if (!strcmp(f + 4, CAT_NAME[k])) return put(buf, n, CAT_SHORT[k]);
+        int k = cat_id(f + 4);
+        if (k >= 0) return put(buf, n, CAT_SHORT[k]);
         return 0;
     }
     if (!strcmp(f, "cat")) return put(buf, n, p.has ? CAT_NAME[p.sample.cat] : "-");

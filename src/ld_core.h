@@ -18,22 +18,23 @@
 
 namespace ld {
 
-enum { NCAT = 14, NPADS = 16 };
+enum { NCAT = 18, NPADS = 16 };
 
-/* ROLE_ORDER in sample_index.mjs; the index in this table is the category id used everywhere. */
+/* ROLE_ORDER in sample_index.mjs; the index in this table is the category id used everywhere.
+ * New types are appended so a saved kit's old category numbers still mean the same thing. */
 enum Cat {
     C_KICK, C_SNARE, C_RIM, C_CLAP, C_HAT, C_CLOSED_HAT, C_OPEN_HAT, C_PERC, C_CRASH, C_RIDE,
-    C_BASS, C_MELODIC, C_BREAKS, C_OTHER
+    C_BASS, C_INSTRUMENT, C_BREAKS, C_OTHER, C_TOM, C_BELL, C_STAB, C_FX
 };
 static const char *const CAT_NAME[NCAT] = {
     "kick", "snare", "rim", "clap", "hat", "closed_hat", "open_hat", "percussion", "crash", "ride",
-    "bass", "melodic", "breaks", "other"};
+    "bass", "instrument", "breaks", "other", "tom", "bell", "stab", "fx"};
 static const char *const CAT_SHORT[NCAT] = {
     "KICK", "SNARE", "RIM", "CLAP", "HAT", "C.HAT", "O.HAT", "PERC", "CRASH", "RIDE",
-    "BASS", "MELODIC", "BREAKS", "OTHER"};
+    "BASS", "INSTRUMENT", "BREAKS", "OTHER", "TOM", "BELL", "STAB", "FX"};
 static const uint32_t CAT_COLOR[NCAT] = {
     0x7f0000, 0x7f7f00, 0x7f7f00, 0x7f7f00, 0x5f3300, 0x5f3300, 0x5f3300, 0x229ed0, 0x5f3300,
-    0x5f3300, 0x007f00, 0xa000ff, 0xd06a1e, 0x555555};
+    0x5f3300, 0x007f00, 0xa000ff, 0xd06a1e, 0x555555, 0xc46a2b, 0xe6c34a, 0xd23b6a, 0x3d8b7a};
 
 /* ---- classifier (sample_classifier.mjs) ----------------------------------------------------------------------- */
 
@@ -54,25 +55,31 @@ static const Alias ALIASES[] = {
     {"open hat", C_OPEN_HAT}, {"open hats", C_OPEN_HAT}, {"open hihat", C_OPEN_HAT}, {"open hihats", C_OPEN_HAT},
     {"open hh", C_OPEN_HAT}, {"hihat open", C_OPEN_HAT}, {"hh open", C_OPEN_HAT}, {"oh", C_OPEN_HAT},
     {"ohh", C_OPEN_HAT}, {"hh o", C_OPEN_HAT}, {"hat o", C_OPEN_HAT},
-    {"tom", C_PERC}, {"toms", C_PERC}, {"floor", C_PERC}, {"rack", C_PERC}, {"rototom", C_PERC}, {"rototoms", C_PERC},
+    {"tom", C_TOM}, {"toms", C_TOM}, {"floor", C_TOM}, {"rack", C_TOM}, {"rototom", C_TOM}, {"rototoms", C_TOM},
     {"timbale", C_PERC}, {"timbales", C_PERC},
     {"conga", C_PERC}, {"congas", C_PERC},
     {"percussion", C_PERC}, {"perc", C_PERC}, {"percs", C_PERC}, {"tambourine", C_PERC}, {"tambourines", C_PERC},
-    {"tamb", C_PERC}, {"cowbell", C_PERC}, {"cowbells", C_PERC}, {"bongo", C_PERC}, {"bongos", C_PERC},
+    {"tamb", C_PERC}, {"bongo", C_PERC}, {"bongos", C_PERC},
     {"agogo", C_PERC}, {"woodblock", C_PERC}, {"woodblocks", C_PERC}, {"wood", C_PERC}, {"block", C_PERC},
     {"triangle", C_PERC}, {"triangles", C_PERC}, {"cabasa", C_PERC}, {"maracas", C_PERC}, {"guiro", C_PERC},
     {"guiros", C_PERC}, {"claves", C_PERC}, {"shaker", C_PERC}, {"shakers", C_PERC},
+    {"bell", C_BELL}, {"bells", C_BELL}, {"cowbell", C_BELL}, {"cowbells", C_BELL}, {"cb", C_BELL},
     {"crash", C_CRASH}, {"crashes", C_CRASH}, {"cymbal", C_CRASH}, {"cymbals", C_CRASH}, {"cym", C_CRASH},
     {"ride", C_RIDE}, {"rides", C_RIDE},
     {"bass", C_BASS}, {"basses", C_BASS}, {"sub", C_BASS}, {"subs", C_BASS}, {"808", C_BASS}, {"808s", C_BASS},
-    {"synth", C_MELODIC}, {"synths", C_MELODIC}, {"synthesizer", C_MELODIC}, {"analog", C_MELODIC},
-    {"stab", C_MELODIC}, {"stabs", C_MELODIC}, {"chord hit", C_MELODIC},
-    {"chord", C_MELODIC}, {"chords", C_MELODIC},
-    {"lead", C_MELODIC}, {"leads", C_MELODIC}, {"melody", C_MELODIC}, {"melodic", C_MELODIC}, {"melodies", C_MELODIC},
-    {"pad", C_MELODIC}, {"pads", C_MELODIC}, {"atmosphere", C_MELODIC}, {"ambient", C_MELODIC}, {"texture", C_MELODIC},
-    {"textures", C_MELODIC}, {"drone", C_MELODIC}, {"drones", C_MELODIC}, {"strings", C_MELODIC}, {"keys", C_MELODIC},
-    {"piano", C_MELODIC}, {"organ", C_MELODIC}, {"brass", C_MELODIC},
-    /* "other" has no aliases of its own: anything that matches nothing lands there, and TYPE = OTHER draws the whole library. */
+    {"stab", C_STAB}, {"stabs", C_STAB},
+    {"fx", C_FX}, {"sfx", C_FX}, {"effect", C_FX}, {"effects", C_FX},
+    {"synth", C_INSTRUMENT}, {"synths", C_INSTRUMENT}, {"synthesizer", C_INSTRUMENT}, {"analog", C_INSTRUMENT},
+    {"chord hit", C_INSTRUMENT},
+    {"chord", C_INSTRUMENT}, {"chords", C_INSTRUMENT},
+    {"lead", C_INSTRUMENT}, {"leads", C_INSTRUMENT}, {"melody", C_INSTRUMENT}, {"melodic", C_INSTRUMENT}, {"melodies", C_INSTRUMENT},
+    {"pad", C_INSTRUMENT}, {"pads", C_INSTRUMENT}, {"atmosphere", C_INSTRUMENT}, {"ambient", C_INSTRUMENT}, {"texture", C_INSTRUMENT},
+    {"textures", C_INSTRUMENT}, {"drone", C_INSTRUMENT}, {"drones", C_INSTRUMENT}, {"strings", C_INSTRUMENT}, {"keys", C_INSTRUMENT},
+    {"piano", C_INSTRUMENT}, {"organ", C_INSTRUMENT}, {"brass", C_INSTRUMENT},
+    {"guitar", C_INSTRUMENT}, {"guitars", C_INSTRUMENT}, {"gtr", C_INSTRUMENT}, {"keyboard", C_INSTRUMENT}, {"keyboards", C_INSTRUMENT},
+    {"rhodes", C_INSTRUMENT}, {"pluck", C_INSTRUMENT}, {"plucks", C_INSTRUMENT},
+    {"instrument", C_INSTRUMENT}, {"instruments", C_INSTRUMENT},
+    /* OTHER has no aliases: a file that matches nothing lands there. Selecting OTHER draws every type except breaks and instruments. */
 };
 
 /* lowercase, trim, drop every space / underscore / hyphen (normalizeToken) */
@@ -209,7 +216,7 @@ struct Rec {
 struct ScanOpts {
     std::vector<std::string> roots;
     bool skip_loops = true;
-    int64_t max_bytes = 2 * 1024 * 1024;   /* 0 = no cap; files over 2 MB are left out */
+    int64_t max_bytes = 2 * 1024 * 1024;   /* every drum hit, and every other one-shot: files over 2 MB are left out. Breaks use their own range. */
     bool classify_filenames = true;
     int max_depth = 8;
     size_t max_records = 200000;
@@ -305,8 +312,8 @@ inline void scan_library(const ScanOpts &o, const Classifier &cl, std::vector<Re
 /* ---- kit model + assignment (kit_model.mjs, random_assign.mjs) ------------------------------------------------ */
 
 /* DEFAULT_PAD_LAYOUT: what each pad draws from. A01 is bottom left, rows go up (order=pads).
- * Top to bottom: Melodic Other Bass Other / Perc Perc Crash Perc / Hat Open Ride Perc / Kick Snare Snare Closed.
- * A pad whose only entry is OTHER draws from the whole library. */
+ * Top to bottom: Instrument Other Bass Other / Perc Perc Crash Perc / Hat Open Ride Perc / Kick Snare Snare Closed.
+ * A pad whose only entry is OTHER draws every type except breaks and instruments. */
 static const int8_t PAD_LAYOUT[NPADS][4] = {
     {C_KICK, -1},
     {C_SNARE, -1},
@@ -320,7 +327,7 @@ static const int8_t PAD_LAYOUT[NPADS][4] = {
     {C_PERC, -1},
     {C_CRASH, -1},
     {C_PERC, -1},
-    {C_MELODIC, -1},
+    {C_INSTRUMENT, -1},
     {C_OTHER, -1},
     {C_BASS, -1},
     {C_OTHER, -1}};
@@ -352,7 +359,7 @@ struct Pad {
     int choke = 0;          /* 0 = none, 1..4: pads in one group cut each other off (closed and open hats) */
 };
 
-/* categories with no dedicated slot */
+/* categories with no dedicated slot. Breaks and instruments are never part of that leftover pool. */
 inline std::vector<int> other_pool() {
     bool slotted[NCAT] = {false};
     for (int p = 0; p < NPADS; p++) {
@@ -360,26 +367,24 @@ inline std::vector<int> other_pool() {
         for (int k = 0; PAD_LAYOUT[p][k] >= 0; k++) slotted[PAD_LAYOUT[p][k]] = true;
     }
     std::vector<int> o;
-    for (int c = 0; c < NCAT; c++) if (!slotted[c] && c != C_BREAKS) o.push_back(c);
+    for (int c = 0; c < NCAT; c++) if (!slotted[c] && c != C_BREAKS && c != C_INSTRUMENT) o.push_back(c);
     return o;
+}
+/* OTHER, selected or as a grid slot: every type except breaks and instruments. */
+inline std::vector<int> other_draw() {
+    std::vector<int> c;
+    for (int k = 0; k < NCAT; k++) if (k != C_BREAKS && k != C_INSTRUMENT) c.push_back(k);
+    return c;
 }
 inline std::vector<int> pool_cats(int pad, uint32_t override_mask) {
     std::vector<int> c;
-    /* TYPE = OTHER is the catch-all: any file in the library, drum or not. */
-    if (override_mask == (1u << C_OTHER)) {
-        for (int k = 0; k < NCAT; k++) c.push_back(k);
-        return c;
-    }
+    if (override_mask == (1u << C_OTHER)) return other_draw();
     if (override_mask & ((1u << NCAT) - 1)) {
         for (int k = 0; k < NCAT; k++) if (override_mask & (1u << k)) c.push_back(k);
         return c;
     }
     if (PAD_LAYOUT[pad][0] < 0) return other_pool();
-    /* OTHER on the default grid is the catch-all: any file in the library. */
-    if (PAD_LAYOUT[pad][0] == C_OTHER && PAD_LAYOUT[pad][1] < 0) {
-        for (int k = 0; k < NCAT; k++) c.push_back(k);
-        return c;
-    }
+    if (PAD_LAYOUT[pad][0] == C_OTHER && PAD_LAYOUT[pad][1] < 0) return other_draw();
     for (int k = 0; PAD_LAYOUT[pad][k] >= 0; k++) c.push_back(PAD_LAYOUT[pad][k]);
     return c;
 }
@@ -471,11 +476,12 @@ inline std::vector<int> widen_cats(const std::vector<int> &primary) {
             push_cat(o, C_SNARE); push_cat(o, C_RIM); push_cat(o, C_CLAP);
         } else if (c == C_KICK || c == C_BASS) {
             push_cat(o, C_KICK); push_cat(o, C_BASS);
-        } else if (c == C_PERC) {
-            push_cat(o, C_PERC); push_cat(o, C_CLAP); push_cat(o, C_RIM);
+        } else if (c == C_PERC || c == C_TOM || c == C_BELL) {
+            push_cat(o, C_PERC); push_cat(o, C_TOM); push_cat(o, C_BELL);
+            push_cat(o, C_CLAP); push_cat(o, C_RIM);
             push_cat(o, C_CLOSED_HAT); push_cat(o, C_HAT);
-        } else if (c == C_MELODIC) {
-            push_cat(o, C_MELODIC); push_cat(o, C_BASS); push_cat(o, C_OTHER);
+        } else if (c == C_INSTRUMENT) {
+            push_cat(o, C_INSTRUMENT); push_cat(o, C_BASS); push_cat(o, C_OTHER);
         }
     }
     return o;
@@ -490,6 +496,8 @@ inline int resolve_pad(const Pad &pad, int index, const Library &lib, Rng &rng, 
     std::vector<int> cats = pool_cats(index, pad.pool);
     int r = resolve_one(pad, cats, lib, rng, pk, prevent_dup, relaxed);
     if (r >= 0 || pad.pool) return r;
+    /* an OTHER slot stays off breaks and instruments, even when that pool is thin */
+    if (PAD_LAYOUT[index][0] == C_OTHER && PAD_LAYOUT[index][1] < 0) return r;
     std::vector<int> wide = widen_cats(cats);
     if (wide.size() != cats.size()) {
         r = resolve_one(pad, wide, lib, rng, pk, prevent_dup, relaxed);

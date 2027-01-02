@@ -35,7 +35,7 @@ MAIN PAGE
 
 STATUS WINDOW
 
-Shows what the plugin is doing, and how many samples are available.
+Shows what the plugin is doing, and how many samples are available. A new kit flashes KIT LOADED. Saving or exporting a kit flashes KIT EXPORTED. Then the window goes back to the sample count.
 
 TOP KEYS
 
@@ -51,7 +51,7 @@ Press a pad to hear it and to select it. The red LED marks the pad you are editi
 
 PAD TYPE
 
-Shows what the selected pad draws from: kick, snare, percussion, break, and so on. The arrows step through the types for that pad. The pads start in a standard 16-pad drum layout, and you can change any of them.
+Shows what the selected pad draws from: kick, snare, tom, bell, stab, fx, instrument, break, and so on. The arrows step through the types for that pad. The pads start in a standard 16-pad drum layout, and you can change any of them. OTHER leaves out breaks and instruments. INSTRUMENT is the catch-all for synth, pad, lead, chord, keys and guitar.
 
 If the type you picked is not in the folder, the pad borrows a close sound, then any other drum. The pad still plays, and PAD ROLL can still change it.
 
@@ -104,9 +104,9 @@ Already split that way, with the files and subfolders named clearly? Skip to Ste
 
 Step 1. Organize your drum samples
 
-Put the individual hits in Drum One Shots. A hit is used only if it is 2 MB or smaller. Anything larger is skipped. So is a file or folder with "loop" in the name, and a file that already looks like a tempo loop.
+Put the individual hits in Drum One Shots. A hit is used only if it is 2 MB or smaller, and that cap is the same for every drum type. Anything larger is skipped. So is a file or folder with "loop" in the name, and a file that already looks like a tempo loop.
 
-Hits are sorted by folder and file name. A folder called Kicks, or a file called kick_01.wav, is a kick. The same idea covers snares, hats, toms, cymbals, and the rest.
+Hits are sorted by folder and file name. A folder called Kicks, or a file called kick_01.wav, is a kick. The same idea covers snares, hats, toms, cowbells (cb), stabs, fx (sfx), and the rest. Synth, pad, lead, chord, keys and guitar are instruments.
 
 Step 2. Organize your breakbeats
 
